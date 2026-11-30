@@ -1,5 +1,6 @@
 package com.attendanceio.api.controller.placement
 
+import com.attendanceio.api.application.placement.ExperienceSharePromptAppAction
 import com.attendanceio.api.application.placement.ExperienceSubmissionAppAction
 import com.attendanceio.api.application.placement.ExperienceSubmissionRequest
 import com.attendanceio.api.application.placement.PlacementAccess
@@ -37,6 +38,7 @@ class PlacementController(
     private val jdStorage: PlacementJdStorageService,
     private val experiences: PlacementExperienceQueryAppAction,
     private val submissions: ExperienceSubmissionAppAction,
+    private val sharePrompts: ExperienceSharePromptAppAction,
     private val studentRepositoryAppAction: StudentRepositoryAppAction
 ) {
     /** Season summary plus every company, latest activity first. */
@@ -76,6 +78,18 @@ class PlacementController(
         val student = studentRepositoryAppAction.findByEmail(user!!.getAttribute<String>("email") ?: "")
             ?: return ResponseEntity.status(404).body(mapOf("error" to "Student not found"))
         return ResponseEntity.ok(submissions.mine(student.id ?: 0))
+    }
+
+    /**
+     * The companies the caller interviewed with this season (their offers and interview shortlists) and which they
+     * have already shared, so the app can ask them to write up the rest. Only the caller's own data.
+     */
+    @GetMapping("/experiences/share-prompts")
+    fun mySharePrompts(@AuthenticationPrincipal user: OAuth2User?): ResponseEntity<Any> {
+        requireStudent(user)
+        val student = studentRepositoryAppAction.findByEmail(user!!.getAttribute<String>("email") ?: "")
+            ?: return ResponseEntity.status(404).body(mapOf("error" to "Student not found"))
+        return ResponseEntity.ok(sharePrompts.forStudent(student))
     }
 
     /** One interview experience in full (Markdown). Anonymous: no names or roll numbers are stored. */

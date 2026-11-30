@@ -92,7 +92,7 @@ class PlacementController(
         return ResponseEntity.ok(sharePrompts.forStudent(student))
     }
 
-    /** One interview experience in full (Markdown). Anonymous: no names or roll numbers are stored. */
+    /** One interview experience in full (Markdown), with its writer's name and roll number when they are shown. */
     @GetMapping("/experiences/{id}")
     fun experience(@AuthenticationPrincipal user: OAuth2User?, @PathVariable id: String): ResponseEntity<DMPlacementExperience> {
         requireStudent(user)

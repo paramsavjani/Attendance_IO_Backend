@@ -61,6 +61,7 @@ class PlacementExperienceQueryAppAction(private val repository: PlacementExperie
 
     private fun DMPlacementExperience.toSummary() = ExperienceSummary(
         id = id, companyId = companyId, company = company, inPlacements = inPlacements, season = season, offerType = offerType,
-        role = role, batch = batch, verdict = verdict, rounds = rounds, topics = topics, summary = summary, readMinutes = readMinutes
+        role = role, batch = batch, verdict = verdict, rounds = rounds, topics = topics, summary = summary, readMinutes = readMinutes,
+        author = author
     )
 }

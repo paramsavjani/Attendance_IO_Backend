@@ -17,7 +17,9 @@ data class ExperienceSubmissionRequest(
     val format: String? = null,
     val link: String? = null,
     val text: String? = null,
-    val fileName: String? = null
+    val fileName: String? = null,
+    /** Publish with the student's name and roll number instead of anonymously. */
+    val showName: Boolean? = null
 )
 
 data class ExperienceSubmissionView(
@@ -28,10 +30,11 @@ data class ExperienceSubmissionView(
     val verdict: String,
     val format: String,
     val status: String,
-    val submittedAt: String?
+    val submittedAt: String?,
+    val showName: Boolean = false
 )
 
-/** Validates and stores interview experiences sent from the app, for review before they are published anonymously. */
+/** Validates and stores interview experiences sent from the app, for review before they are published (named or anonymous, as the student chose). */
 @Component
 class ExperienceSubmissionAppAction(private val repository: ExperienceSubmissionRepository) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -85,6 +88,7 @@ class ExperienceSubmissionAppAction(private val repository: ExperienceSubmission
             this.link = link
             this.body = body
             fileName = if (format == "FILE") req.fileName?.trim()?.take(255) else null
+            showName = req.showName == true
         })
         log.info("experience submission saved id={} company={} format={}", saved.id, company, format)
         return saved.toView()
@@ -95,6 +99,6 @@ class ExperienceSubmissionAppAction(private val repository: ExperienceSubmission
 
     private fun DMExperienceSubmission.toView() = ExperienceSubmissionView(
         id = id ?: 0, company = company, role = role, offerType = offerType, verdict = verdict, format = format,
-        status = status, submittedAt = createdAt?.toString()
+        status = status, submittedAt = createdAt?.toString(), showName = showName
     )
 }

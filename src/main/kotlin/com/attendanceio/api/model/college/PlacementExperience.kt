@@ -4,9 +4,10 @@ import org.springframework.data.annotation.Id
 import org.springframework.data.mongodb.core.mapping.Document
 
 /*
- * Interview experiences shared by seniors, one document per person per company. Written as anonymous Markdown
- * (placements-data/experiences/<companyId>/<nn>.md: no names, roll numbers or other identifying details) and built by
- * college-data/tools/build_experiences.py, then loaded with mongoimport. The app only reads it.
+ * Interview experiences shared by seniors, one document per person per company. Written as Markdown
+ * (placements-data/experiences/<companyId>/<nn>.md) and built by college-data/tools/build_experiences.py, then loaded
+ * with mongoimport. The app only reads it. Anonymous unless [author] is set: the writer was selected, or chose to show
+ * their name when they sent it from the app.
  */
 
 @Document(collection = "placement_experiences")
@@ -34,8 +35,12 @@ data class DMPlacementExperience(
     val words: Int = 0,
     val readMinutes: Int = 1,
     /** What the source document says about the drive: stipend, ctc, selects, location, process. */
-    val drive: ExperienceDrive? = null
+    val drive: ExperienceDrive? = null,
+    /** Who wrote it, shown with the experience; null when it is anonymous. */
+    val author: ExperienceAuthor? = null
 )
+
+data class ExperienceAuthor(val name: String, val roll: String)
 
 data class ExperienceDrive(
     val role: String? = null,

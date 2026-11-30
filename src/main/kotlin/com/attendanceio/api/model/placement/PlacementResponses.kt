@@ -1,5 +1,7 @@
 package com.attendanceio.api.model.placement
 
+import com.attendanceio.api.model.college.ExperienceAuthor
+
 data class PlacementListResponse(
     val season: String?,
     val summary: PlacementSeasonSummary,
@@ -129,5 +131,6 @@ data class ExperienceSummary(
     val rounds: List<String>,
     val topics: List<String>,
     val summary: String,
-    val readMinutes: Int
+    val readMinutes: Int,
+    val author: ExperienceAuthor? = null
 )

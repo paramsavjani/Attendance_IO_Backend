@@ -1,5 +1,5 @@
 # Multi-stage build for Spring Boot application
-# Using latest Gradle (8.14+ or 9.x) as required by Spring Boot 4.0.0
+# Using latest Gradle (8.14+ or 9.x) as required by Spring Boot 4.1.1
 FROM gradle:jdk17 AS build
 WORKDIR /app
 

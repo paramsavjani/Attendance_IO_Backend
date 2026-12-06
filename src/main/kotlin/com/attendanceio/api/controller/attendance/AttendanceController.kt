@@ -69,7 +69,7 @@ class AttendanceController(
     fun markAttendance(
         @AuthenticationPrincipal oauth2User: OAuth2User?,
         @RequestBody request: MarkAttendanceRequest
-    ): ResponseEntity<MarkAttendanceResponse> {
+    ): ResponseEntity<Any> {
         if (oauth2User == null) return ResponseEntity.status(401).build()
 
         val email = oauth2User.getAttribute<String>("email") ?: ""
@@ -88,7 +88,7 @@ class AttendanceController(
                 )
             )
         } catch (e: IllegalArgumentException) {
-            ResponseEntity.status(400).build()
+            ResponseEntity.status(400).body(mapOf("error" to (e.message ?: "Invalid attendance request")))
         } catch (e: Exception) {
             ResponseEntity.status(500).build()
         }

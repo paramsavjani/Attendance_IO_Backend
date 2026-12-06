@@ -73,6 +73,8 @@ spring:
 
 # Application configuration
 app:
+  github:
+    token: ${GITHUB_TOKEN:} # optional; raises the server's GitHub limit for the contributor list
   frontend:
     url: ${FRONTEND_URL:https://attendanceio.paramsavjani.in}
   auth-debug: ${AUTH_DEBUG:false}

@@ -5,6 +5,8 @@ server:
       timeout: 30d
 
 app:
+  github:
+    token: ${GITHUB_TOKEN:} # optional; raises the server's GitHub limit for the contributor list
   analytics:
     # Comma-separated student ids whose app events are never recorded.
     excluded-student-ids: ${ANALYTICS_EXCLUDED_STUDENT_IDS:790}

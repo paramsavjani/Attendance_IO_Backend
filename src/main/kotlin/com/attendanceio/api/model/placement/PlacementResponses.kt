@@ -58,8 +58,45 @@ data class PlacementSeasonSummary(
     val placedByMonth: List<PlacementPlacedMonth> = emptyList(),
     /** The average package over every student in placedByMonth whose package is known. */
     val averagePlacedByMonthCtcLpa: Double? = null,
-    val coverage: String
+    val coverage: String,
+    /** Month-by-month charts for the placements page. Only on the list response (the AI tools don't get it). */
+    val insights: PlacementInsights? = null
 )
+
+data class PlacementInsights(
+    /** Every offer by the month it was announced ("2026-08"), campus and PPO apart. */
+    val offersByMonth: List<InsightOffersMonth>,
+    /** Companies by the month their first B.Tech drive opened: offer type, package tier and how their result went. */
+    val companiesByMonth: List<InsightCompanyMonth>,
+    /** Placed students by their best offer's package, for those whose package is known. */
+    val packageBands: List<InsightBand>,
+    /** Companies by the city of their first B.Tech drive, most first. */
+    val locations: List<InsightLocation>
+)
+
+data class InsightOffersMonth(val month: String, val campus: Int, val ppo: Int)
+
+data class InsightCompanyMonth(
+    val month: String,
+    val companies: Int,
+    /** Average of the advertised packages (a range at its minimum) over companies that announced one. */
+    val averageCtcLpa: Double?,
+    val internship: Int,
+    val job: Int,
+    val internshipAndJob: Int,
+    val under6: Int,
+    val from6To10: Int,
+    val from10To20: Int,
+    val from20: Int,
+    val packageUnknown: Int,
+    val selected: Int,
+    val noneSelected: Int,
+    val awaiting: Int
+)
+
+data class InsightBand(val label: String, val students: Int)
+
+data class InsightLocation(val city: String, val companies: Int)
 
 data class PlacementCompanyOffers(val company: String, val offers: Int, val ctc: String?, val stipend: String? = null)
 

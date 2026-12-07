@@ -143,3 +143,45 @@ class PlacementQueryAppActionTest {
         assertEquals(listOf("a", "b"), cards.getValue("google").students.map { it.id })
     }
 }
+
+class PlacementInsightsTest {
+    private fun drive(month: String, type: String, lpa: Double?, location: String?) = PlacementDrive(
+        eventId = month.hashCode(), title = "t", offerType = type, location = location, openFor = listOf("BTech"),
+        registrationStart = "$month-05T10:00:00+05:30", profiles = listOf(PlacementProfile(ugCtcMin = lpa))
+    )
+
+    private val companies = listOf(
+        DMPlacementCompany("a", "2026-27", "A", drives = listOf(drive("2026-08", "Internship", 5.0, "BENGALURU, Karnataka")),
+            selections = listOf(PlacementSelection(studentId = "1", kind = "Campus", ctcLpa = 5.0, announcedOn = "2026-08-20")), selectedCount = 1, resultDeclared = true),
+        DMPlacementCompany("b", "2026-27", "B", drives = listOf(drive("2026-08", "Job, Internship", 22.0, "Bangalore")), resultDeclared = true),
+        DMPlacementCompany("c", "2026-27", "C", drives = listOf(drive("2026-09", "Job", null, "Ahmedabad"))),
+        DMPlacementCompany("g", "2026-27", "G", selections = listOf(
+            PlacementSelection(studentId = "1", kind = "PPO", ctcLpa = 30.0, announcedOn = "2026-09-01"),
+            PlacementSelection(studentId = "2", kind = "PPO", ctcLpa = 12.0, announcedOn = "2026-09-02")
+        ), selectedCount = 2)
+    )
+    private val repo = mock(PlacementCompanyRepository::class.java).also { `when`(it.findAll()).thenReturn(companies) }
+    private val action = PlacementQueryAppAction(repo, mock(StudentRepositoryAppAction::class.java), PlacementExperienceQueryAppAction(mock(com.attendanceio.api.repository.college.PlacementExperienceRepository::class.java)))
+
+    @Test
+    fun `companies are grouped by the month their first drive opened`() {
+        val i = action.insights()
+        val aug = i.companiesByMonth.first { it.month == "2026-08" }
+        assertEquals(2, aug.companies)
+        assertEquals(13.5, aug.averageCtcLpa)
+        assertEquals(1 to 1, aug.internship to aug.internshipAndJob)
+        assertEquals(listOf(1, 0, 0, 1), listOf(aug.under6, aug.from6To10, aug.from10To20, aug.from20))
+        assertEquals(Triple(1, 1, 0), Triple(aug.selected, aug.noneSelected, aug.awaiting))
+        val sep = i.companiesByMonth.first { it.month == "2026-09" }
+        assertEquals(1 to null, sep.job to sep.averageCtcLpa)
+        assertEquals(1, sep.packageUnknown + sep.awaiting - 1)
+    }
+
+    @Test
+    fun `offers by month split campus and PPO, bands count each student once at their best`() {
+        val i = action.insights()
+        assertEquals(listOf(Triple("2026-08", 1, 0), Triple("2026-09", 0, 2)), i.offersByMonth.map { Triple(it.month, it.campus, it.ppo) })
+        assertEquals(mapOf("Under 6" to 0, "6–10" to 0, "10–15" to 1, "15–25" to 0, "25+" to 1), i.packageBands.associate { it.label to it.students })
+        assertEquals(listOf("Bengaluru" to 2, "Ahmedabad" to 1), i.locations.map { it.city to it.companies })
+    }
+}

@@ -9,6 +9,11 @@ import com.attendanceio.api.model.placement.PlacementCardStudent
 import com.attendanceio.api.model.placement.PlacementCompanyCard
 import com.attendanceio.api.model.placement.PlacementListResponse
 import com.attendanceio.api.model.placement.PlacementMonth
+import com.attendanceio.api.model.placement.InsightBand
+import com.attendanceio.api.model.placement.InsightCompanyMonth
+import com.attendanceio.api.model.placement.InsightLocation
+import com.attendanceio.api.model.placement.InsightOffersMonth
+import com.attendanceio.api.model.placement.PlacementInsights
 import com.attendanceio.api.model.placement.PlacementPlacedMonth
 import com.attendanceio.api.model.placement.PlacementSeasonSummary
 import com.attendanceio.api.model.placement.PlacementTopRecruiter
@@ -50,6 +55,9 @@ class PlacementQueryAppAction(
     companion object {
         private const val CACHE_MS = 5 * 60 * 1000L
 
+        /** One spelling per city in the locations chart. */
+        private val CITY_ALIASES = mapOf("bangalore" to "Bengaluru", "bengaluru" to "Bengaluru", "gurgaon" to "Gurugram", "work from home" to "Remote", "wfh" to "Remote")
+
         /** What students type for a programme → the portal's label, compared without spaces or dots. */
         private val PROGRAMME_ALIASES = mapOf(
             "btech" to "btech", "ug" to "btech", "ict" to "btech", "cs" to "btech", "csai" to "btech", "evd" to "btech", "ece" to "btech",
@@ -75,7 +83,7 @@ class PlacementQueryAppAction(
         val cards = companies
             .sortedWith(compareByDescending<DMPlacementCompany> { it.lastActivity ?: "" }.thenBy { it.name.lowercase() })
             .let { list -> experiences.countsByCompany().let { counts -> list.map { it.toCard(counts[it.id] ?: 0) } } }
-        return PlacementListResponse(companies.firstOrNull()?.season, summary(companies), cards)
+        return PlacementListResponse(companies.firstOrNull()?.season, summary(companies).copy(insights = insights(companies)), cards)
     }
 
     fun summary(companies: List<DMPlacementCompany> = all()): PlacementSeasonSummary {
@@ -158,6 +166,73 @@ class PlacementQueryAppAction(
     }
 
     private fun round2(v: Double) = Math.round(v * 100) / 100.0
+
+    /** The numbers behind the placements page's month-by-month charts. */
+    fun insights(companies: List<DMPlacementCompany> = all()): PlacementInsights {
+        val offers = companies.flatMap { it.selections }.filter { it.announcedOn != null }
+        val offersByMonth = offers.groupBy { it.announcedOn!!.take(7) }.toSortedMap().map { (month, rows) ->
+            InsightOffersMonth(month, rows.count { it.kind != "PPO" }, rows.count { it.kind == "PPO" })
+        }
+
+        class Arrival(val month: String, val lpa: Double?, val type: String, val city: String?, val company: DMPlacementCompany)
+        val arrivals = companies.mapNotNull { c ->
+            val drives = c.drives.filter { d -> d.registrationStart != null && d.openFor.any { it.startsWith("BTech") } }
+            val first = drives.minByOrNull { it.registrationStart!! } ?: return@mapNotNull null
+            val lpa = drives.flatMap { it.profiles }.mapNotNull { it.ugCtcMin }.filter { it > 0 }.minOrNull() ?: c.minCtcLpa
+            val types = drives.mapNotNull { it.offerType?.lowercase() }.joinToString(" ")
+            val type = when {
+                "job" in types && "intern" in types -> "both"
+                "job" in types -> "job"
+                else -> "internship"
+            }
+            Arrival(first.registrationStart!!.take(7), lpa, type, city(first.location), c)
+        }
+        val companiesByMonth = arrivals.groupBy { it.month }.toSortedMap().map { (month, rows) ->
+            val known = rows.mapNotNull { it.lpa }
+            InsightCompanyMonth(
+                month = month,
+                companies = rows.size,
+                averageCtcLpa = known.takeIf { it.isNotEmpty() }?.let { round2(it.average()) },
+                internship = rows.count { it.type == "internship" },
+                job = rows.count { it.type == "job" },
+                internshipAndJob = rows.count { it.type == "both" },
+                under6 = known.count { it < 6 },
+                from6To10 = known.count { it >= 6 && it < 10 },
+                from10To20 = known.count { it >= 10 && it < 20 },
+                from20 = known.count { it >= 20 },
+                packageUnknown = rows.size - known.size,
+                selected = rows.count { it.company.selectedCount > 0 },
+                noneSelected = rows.count { it.company.selectedCount == 0 && it.company.resultDeclared },
+                awaiting = rows.count { it.company.selectedCount == 0 && !it.company.resultDeclared }
+            )
+        }
+
+        // Each student once, at their best known package (the same house rule as the summary)
+        val best = companies.flatMap { it.selections }
+            .filter { it.ctcLpa != null && !it.studentId.isNullOrBlank() }
+            .groupBy { it.studentId!!.trim() }
+            .values.map { rows -> rows.maxOf { it.ctcLpa!! } }
+        val bands = listOf(
+            "Under 6" to { v: Double -> v < 6 },
+            "6–10" to { v: Double -> v >= 6 && v < 10 },
+            "10–15" to { v: Double -> v >= 10 && v < 15 },
+            "15–25" to { v: Double -> v >= 15 && v < 25 },
+            "25+" to { v: Double -> v >= 25 }
+        ).map { (label, test) -> InsightBand(label, best.count(test)) }
+
+        val locations = arrivals.mapNotNull { it.city }.groupingBy { it }.eachCount()
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(8).map { InsightLocation(it.key, it.value) }
+
+        return PlacementInsights(offersByMonth, companiesByMonth, bands, locations)
+    }
+
+    /** "BENGALURU, Karnataka" / "Bangalore/Pune" → "Bengaluru"; one spelling per city. */
+    private fun city(location: String?): String? {
+        val first = location?.split(',', '/', '(', '&', ';')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val name = first.lowercase().split(Regex("\\s+")).joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+        return CITY_ALIASES[name.lowercase()] ?: name
+    }
 
     /**
      * When a company came for B.Tech (the month, "2026-07", its registration first opened) and its package, a range

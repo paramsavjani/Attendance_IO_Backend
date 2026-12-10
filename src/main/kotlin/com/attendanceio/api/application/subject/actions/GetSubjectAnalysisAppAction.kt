@@ -5,6 +5,7 @@ import com.attendanceio.api.model.subject.SubjectAnalysisEntry
 import com.attendanceio.api.model.subject.SubjectAnalysisResponse
 import com.attendanceio.api.model.subject.SubjectStudentEntry
 import com.attendanceio.api.repository.attendance.InstituteAttendanceRepositoryAppAction
+import com.attendanceio.api.repository.student.StudentRepositoryAppAction
 import com.attendanceio.api.repository.subject.SubjectRepositoryAppAction
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Component
@@ -16,7 +17,8 @@ import java.time.LocalDate
 @Transactional(readOnly = true)
 class GetSubjectAnalysisAppAction(
     private val instituteAttendanceRepositoryAppAction: InstituteAttendanceRepositoryAppAction,
-    private val subjectRepositoryAppAction: SubjectRepositoryAppAction
+    private val subjectRepositoryAppAction: SubjectRepositoryAppAction,
+    private val studentRepositoryAppAction: StudentRepositoryAppAction
 ) {
     @Cacheable(value = ["subjectAnalysis"], key = "'list'")
     fun execute(subjectId: Long? = null): SubjectAnalysisResponse {
@@ -61,6 +63,12 @@ class GetSubjectAnalysisAppAction(
         val records = instituteAttendanceRepositoryAppAction.findBySubjectIdAndIsOfficial(subjectId, true)
         if (records.isEmpty()) return null
         return buildEntries(records).firstOrNull()
+    }
+
+    /** The (cached, photo-less) entry with each student's current profile photo filled in. */
+    fun withPhotos(entry: SubjectAnalysisEntry): SubjectAnalysisEntry {
+        val photos = studentRepositoryAppAction.photosBySid(entry.students.map { it.rollNumber })
+        return entry.copy(students = entry.students.map { it.copy(pictureUrl = photos[it.rollNumber]) })
     }
 
     private fun buildEntries(officialRecords: List<DMInstituteAttendance>): List<SubjectAnalysisEntry> {

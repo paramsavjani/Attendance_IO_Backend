@@ -1,7 +1,9 @@
 package com.attendanceio.api.application.placement
 
 import com.attendanceio.api.model.college.DMPlacementCompany
+import com.attendanceio.api.model.college.DMPlacementExperience
 import com.attendanceio.api.model.college.PlacementSelection
+import com.attendanceio.api.model.placement.ExperienceListResponse
 import com.attendanceio.api.model.placement.PlacedStudent
 import com.attendanceio.api.model.search.StudentSearchPlacement
 import com.attendanceio.api.model.placement.PlacementCompanyOffers
@@ -280,10 +282,20 @@ class PlacementQueryAppAction(
             )
     }
 
+    /** Named writers' current profile photos filled in; anonymous experiences stay exactly as they are. */
+    fun withAuthorPhotos(list: ExperienceListResponse): ExperienceListResponse {
+        val photos = students.photosBySid(list.experiences.mapNotNull { it.author?.roll })
+        return list.copy(experiences = list.experiences.map { e -> e.copy(author = e.author?.let { it.copy(pictureUrl = photos[it.roll.trim()]) }) })
+    }
+
+    fun withAuthorPhoto(e: DMPlacementExperience): DMPlacementExperience {
+        val author = e.author ?: return e
+        return e.copy(author = author.copy(pictureUrl = students.photosBySid(listOf(author.roll))[author.roll.trim()]))
+    }
+
     /** The company with each selected student's current profile photo filled in, for its page. */
     fun withPhotos(company: DMPlacementCompany): DMPlacementCompany {
-        val sids = company.selections.mapNotNull { it.studentId?.trim()?.takeIf(String::isNotEmpty) }.distinct()
-        val photos = students.findBySids(sids).associate { it.sid to it.pictureUrl?.takeIf(String::isNotBlank) }
+        val photos = students.photosBySid(company.selections.mapNotNull { it.studentId })
         return company.copy(selections = company.selections.map { it.copy(pictureUrl = photos[it.studentId?.trim()]) })
     }
 

@@ -14,6 +14,11 @@ class StudentRepositoryAppAction(
     fun findBySids(sids: Collection<String>): List<DMStudent> =
         if (sids.isEmpty()) emptyList() else studentRepository.findBySidIn(sids)
 
+    /** Profile photo per roll number; a student without one is left out. */
+    fun photosBySid(sids: Collection<String>): Map<String, String> =
+        findBySids(sids.map { it.trim() }.filter { it.isNotEmpty() }.distinct())
+            .mapNotNull { s -> s.pictureUrl?.takeIf { it.isNotBlank() }?.let { s.sid to it } }.toMap()
+
     /** Students whose SID matches a POSIX regex, e.g. one batch's B.Tech branches. */
     fun countBySidPattern(pattern: String): Long = studentRepository.countBySidPattern(pattern)
 

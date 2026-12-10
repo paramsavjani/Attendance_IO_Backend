@@ -40,7 +40,8 @@ data class DMPlacementExperience(
     val author: ExperienceAuthor? = null
 )
 
-data class ExperienceAuthor(val name: String, val roll: String)
+/** [pictureUrl] is never stored: it is filled in from the student table when an experience is shown. */
+data class ExperienceAuthor(val name: String, val roll: String, val pictureUrl: String? = null)
 
 data class ExperienceDrive(
     val role: String? = null,

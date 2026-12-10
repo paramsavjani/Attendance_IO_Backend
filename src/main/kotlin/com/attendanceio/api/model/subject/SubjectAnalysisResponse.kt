@@ -23,7 +23,9 @@ data class SubjectStudentEntry(
     val totalClasses: Int,
     val presentClasses: Int,
     val absentClasses: Int,
-    val attendancePercentage: Double
+    val attendancePercentage: Double,
+    /** Profile photo; filled in only for a signed-in DAU student (this endpoint also answers signed-out callers). */
+    val pictureUrl: String? = null
 )
 
 data class SubjectAttendanceStats(

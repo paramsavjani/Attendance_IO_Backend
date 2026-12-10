@@ -52,7 +52,7 @@ class PlacementController(
     @GetMapping("/experiences")
     fun experiences(@AuthenticationPrincipal user: OAuth2User?, @RequestParam(required = false) company: String?): ResponseEntity<ExperienceListResponse> {
         requireStudent(user)
-        return ResponseEntity.ok(experiences.list(company?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }))
+        return ResponseEntity.ok(placements.withAuthorPhotos(experiences.list(company?.trim()?.lowercase()?.takeIf { it.isNotEmpty() })))
     }
 
     /**
@@ -96,7 +96,7 @@ class PlacementController(
     @GetMapping("/experiences/{id}")
     fun experience(@AuthenticationPrincipal user: OAuth2User?, @PathVariable id: String): ResponseEntity<DMPlacementExperience> {
         requireStudent(user)
-        return experiences.find(id)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        return experiences.find(id)?.let { ResponseEntity.ok(placements.withAuthorPhoto(it)) } ?: ResponseEntity.notFound().build()
     }
 
     /** One company in full: each drive's roles, CTC, stipend, eligibility and job description, and who was selected. */

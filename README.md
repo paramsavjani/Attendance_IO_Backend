@@ -46,6 +46,15 @@ RESTful API backend for the Attendance IO application. Built with Spring Boot an
 - **Sleep Reminders** - Smart sleep reminder notifications based on first lecture
 - **Priority Alerts** - Critical lecture notifications
 
+### AI assistant, placements, and more
+- **AI Assistant** - Chat about attendance, timetable, and institute information (including a public demo)
+- **Class Polls** - Subject polls with voting and reports
+- **Placements** - Season drives, results, and interview experiences
+- **Alumni** - Search the alumni directory
+- **Profile Pictures** - Uploaded student photos
+- **Events** - App event tracking
+- **Contributors** - Project contributor list
+
 ### ⚙️ Configuration
 - **Environment-based Config** - Separate configs for dev and production
 - **Database Auto-migration** - Automatic schema updates (DDL auto-update)
@@ -54,9 +63,10 @@ RESTful API backend for the Attendance IO application. Built with Spring Boot an
 
 ## 🛠️ Tech Stack
 
-- **Spring Boot 4.0.0** - Application framework
+- **Spring Boot 4.1.1** - Application framework
 - **Kotlin 2.2.21** - Programming language
 - **PostgreSQL** - Relational database
+- **MongoDB** - Institute knowledge base used by the assistant
 - **Spring Data JPA** - Database abstraction layer
 - **Spring Security** - Authentication and authorization
 - **Spring OAuth2 Client** - OAuth2 integration
@@ -70,50 +80,63 @@ RESTful API backend for the Attendance IO application. Built with Spring Boot an
 
 - **Java 17+** (JDK)
 - **PostgreSQL 14+**
-- **Gradle 8.14+** (or use Gradle wrapper)
-- **Firebase Service Account** JSON file (for push notifications)
+- **MongoDB** (institute knowledge base for the assistant)
+- **Gradle 8.14+** (or use the Gradle wrapper)
+- **Firebase Service Account** JSON file (optional; for push notifications)
 
 ## 🚀 Installation & Setup
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd attendance-io-backend
+git clone https://github.com/paramsavjani/Attendance_IO_Backend.git
+cd Attendance_IO_Backend
 ```
 
 ### 2. Configure Database
 
-Create a PostgreSQL database:
-
-```sql
-CREATE DATABASE attendance_io;
-```
+The default config uses the local `postgres` database (`jdbc:postgresql://localhost:5432/postgres`). You can create a dedicated database instead and point `SPRING_DATASOURCE_URL` at it.
 
 ### 3. Configure Environment Variables
 
-Create an `application.yaml` file or set environment variables:
+`application.yaml` is already in the repo. Copy `.env.example` to `.env` and fill in your values:
 
-**Required Environment Variables:**
-```yaml
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/attendance_io
+```bash
+cp .env.example .env
+```
+
+The ones you'll usually need:
+
+```
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
 SPRING_DATASOURCE_USERNAME=postgres
 SPRING_DATASOURCE_PASSWORD=your_password
 
 SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID=your_google_client_id
 SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET=your_google_client_secret
 
+# JWT_SECRET must be at least 32 characters
+JWT_SECRET=
 FRONTEND_URL=http://localhost:8080
+SPRING_DATA_MONGODB_URI=mongodb://localhost:27017/attendance
 FIREBASE_SERVICE_ACCOUNT_PATH=path/to/firebase-service-account.json
 ```
+
+See `.env.example` for the rest (class dates, MinIO, the assistant, and so on).
 
 ### 4. Firebase Setup (Optional)
 
 1. Download Firebase service account JSON file
-2. Place it in the project root or configure the path in `application.yaml`
-3. Set `FIREBASE_SERVICE_ACCOUNT_PATH` environment variable
+2. Place it in the project root, or set `FIREBASE_SERVICE_ACCOUNT_PATH` in `.env`
 
 ### 5. Run the Application
+
+The default (dev) config listens on port **8081**. The `prod` profile listens on **8080**.
+
+**Using start.sh** (loads `.env`, then runs Gradle):
+```bash
+./start.sh
+```
 
 **Using Gradle:**
 ```bash
@@ -127,9 +150,13 @@ java -jar build/libs/attendance-io-backend-0.0.1-SNAPSHOT.jar
 ```
 
 **Using Docker:**
+
+The image health check and `EXPOSE` assume port 8080, so use the production profile (or map 8081 if you run the default profile):
+
 ```bash
 docker build -t attendance-io-backend .
 docker run -p 8080:8080 \
+  -e SPRING_PROFILES_ACTIVE=prod \
   -e SPRING_DATASOURCE_URL=... \
   -e SPRING_DATASOURCE_USERNAME=... \
   -e SPRING_DATASOURCE_PASSWORD=... \
@@ -144,8 +171,12 @@ attendance-io-backend/
 │   └── main/
 │       ├── kotlin/com/attendanceio/api/
 │       │   ├── application/          # Business logic (App Actions)
+│       │   │   ├── agent/
+│       │   │   ├── alumni/
 │       │   │   ├── analytics/
 │       │   │   ├── attendance/
+│       │   │   ├── placement/
+│       │   │   ├── poll/
 │       │   │   ├── search/
 │       │   │   ├── student/
 │       │   │   ├── subject/
@@ -156,10 +187,16 @@ attendance-io-backend/
 │       │   │   ├── CacheConfig.kt
 │       │   │   └── AuthDebugFilter.kt
 │       │   ├── controller/           # REST controllers
+│       │   │   ├── agent/
+│       │   │   ├── alumni/
 │       │   │   ├── analytics/
 │       │   │   ├── attendance/
 │       │   │   ├── authentication/
+│       │   │   ├── contributor/
+│       │   │   ├── event/
 │       │   │   ├── feedback/
+│       │   │   ├── placement/
+│       │   │   ├── poll/
 │       │   │   ├── search/
 │       │   │   ├── semester/
 │       │   │   ├── student/
@@ -195,7 +232,8 @@ attendance-io-backend/
 ├── scripts/                          # SQL scripts
 ├── Dockerfile                         # Docker configuration
 ├── build.gradle.kts                  # Gradle build file
-└── run.sh                            # Docker run script
+├── .env.example                      # Environment variable template
+└── start.sh                          # Loads .env and runs ./gradlew bootRun
 ```
 
 ## 🔒 Security
@@ -203,7 +241,7 @@ attendance-io-backend/
 - **OAuth2 Authentication** - Google OAuth2 for user authentication
 - **Session-based Auth** - Secure HTTP-only cookies
 - **CORS Configuration** - Configured for frontend domain
-- **CSRF Protection** - Enabled for web requests
+- **CSRF** - Disabled; the API authenticates with session cookies and JWT
 - **Secure Cookies** - HTTP-only, secure, same-site cookies in production
 
 ## 💾 Database

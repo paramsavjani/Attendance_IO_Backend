@@ -1,8 +1,165 @@
 {
   "popups": [
     {
-      "id": "rate-app-playstore-v3",
+      "id": "experiences-launch-v1",
       "enabled": true,
+      "requires": [
+        "placements",
+        "experiences"
+      ],
+      "type": "once",
+      "date": null,
+      "icon": "chat",
+      "accent": "gemini",
+      "title": "Interview experiences from your seniors",
+      "subtitle": "What Google, Goldman Sachs, Wells Fargo and more actually asked, round by round. 23 are from students who got selected.",
+      "confetti": false,
+      "stats": [
+        {
+          "value": "38",
+          "label": "experiences"
+        },
+        {
+          "value": "9",
+          "label": "companies"
+        }
+      ],
+      "features": [
+        {
+          "icon": "file",
+          "title": "Every round, every question",
+          "description": "OA pattern, DSA questions, SQL, puzzles and the HR round."
+        },
+        {
+          "icon": "shield",
+          "title": "Anonymous",
+          "description": "No names or roll numbers. Just what happened and what helped."
+        },
+        {
+          "icon": "assistant",
+          "title": "Prep with the AI",
+          "description": "\"What does Google ask interns?\" \"Which companies ask SQL?\""
+        }
+      ],
+      "primaryAction": {
+        "label": "Read experiences",
+        "route": "/placements/experiences",
+        "icon": "arrow"
+      },
+      "secondaryAction": {
+        "label": "Ask the AI",
+        "route": "/assistant?q=What%20does%20Google%20ask%20in%20interviews%3F",
+        "icon": "sparkles"
+      },
+      "showDismiss": true,
+      "dismissLabel": "Later"
+    },
+    {
+      "id": "placements-launch-v1",
+      "enabled": true,
+      "requires": [
+        "placements"
+      ],
+      "type": "once",
+      "date": null,
+      "icon": "briefcase",
+      "accent": "gemini",
+      "badge": "New",
+      "title": "Placements 2026-27 are here",
+      "subtitle": "Every company this season, what it paid and who got placed. In the app and the AI.",
+      "confetti": false,
+      "features": [
+        {
+          "icon": "briefcase",
+          "title": "Every company and role",
+          "description": "Branches, CPI cut-off, CTC, stipend and the JD files."
+        },
+        {
+          "icon": "users",
+          "title": "Who got placed where",
+          "description": "Campus selections and PPOs, updated as results come in."
+        },
+        {
+          "icon": "assistant",
+          "title": "Just ask the AI",
+          "description": "\"Average package?\" \"Who got placed at Tekion?\""
+        }
+      ],
+      "primaryAction": {
+        "label": "See placements",
+        "route": "/placements",
+        "icon": "arrow"
+      },
+      "secondaryAction": {
+        "label": "Ask the AI",
+        "route": "/assistant?q=How%20is%20placement%20going%20this%20year%3F%20Average%2C%20highest%20and%20PPOs",
+        "icon": "sparkles"
+      },
+      "showDismiss": true,
+      "dismissLabel": "Later"
+    },
+    {
+      "id": "class-polls-launch-v2",
+      "enabled": false,
+      "requires": [
+        "polls"
+      ],
+      "type": "once",
+      "date": null,
+      "icon": "none",
+      "title": "Class polls are here",
+      "subtitle": "Ask your class anything, right from the home screen. Lecture on? Extra class when? One poll, clear answer.",
+      "chart": {
+        "source": "poll_preview",
+        "title": "Sample poll"
+      },
+      "confetti": false,
+      "features": [
+        {
+          "icon": "users",
+          "title": "Only your class sees it",
+          "description": "Each poll goes to the students in that subject. No 300-member group, no forwards, no noise."
+        },
+        {
+          "icon": "shield",
+          "title": "Anonymous, honest votes",
+          "description": "Nobody sees who picked what, so no one gets swayed by friends or the loudest voice in the group."
+        },
+        {
+          "icon": "chart",
+          "title": "The answer at a glance",
+          "description": "Live percentages instead of scrolling through 50 \"yes\" and \"+1\" replies on WhatsApp."
+        }
+      ],
+      "primaryAction": {
+        "label": "Try class polls",
+        "route": "/dashboard?polls=open",
+        "icon": "arrow"
+      },
+      "showDismiss": true,
+      "dismissLabel": "Later"
+    },
+    {
+      "id": "rate-app-playstore-v4",
+      "enabled": false,
+      "type": "once",
+      "date": null,
+      "icon": "star",
+      "title": "Enjoying Attendance IO?",
+      "subtitle": "A quick rating on the Play Store helps other DAU students find the app.",
+      "confetti": false,
+      "features": [],
+      "primaryAction": {
+        "label": "Rate on Play Store",
+        "action": "rate_app",
+        "icon": "star"
+      },
+      "showDismiss": true,
+      "dismissLabel": "Maybe later"
+    },
+    {
+      "id": "rate-app-playstore-v3",
+      "enabled": false,
       "type": "once",
       "date": null,
       "icon": "star",
@@ -20,7 +177,7 @@
     },
     {
       "id": "analytics-official-insights-v2",
-      "enabled": true,
+      "enabled": false,
       "type": "once",
       "date": null,
       "icon": "none",
@@ -114,7 +271,7 @@
       "icon": "assistant",
       "accent": "gemini",
       "title": "Your assistant now knows the campus",
-      "subtitle": "Clubs, faculty, calendar, placements, hostel rules \u2014 ask like you'd ask a senior.",
+      "subtitle": "Clubs, faculty, calendar, placements, hostel rules — ask like you'd ask a senior.",
       "stats": [
         {
           "value": "35",
@@ -219,7 +376,7 @@
         {
           "icon": "search",
           "title": "Search by name",
-          "description": "Just type a name \u2014 no need to open the full profile to see if they're tracking."
+          "description": "Just type a name — no need to open the full profile to see if they're tracking."
         },
         {
           "icon": "chart",
@@ -278,7 +435,7 @@
       "date": null,
       "icon": "github",
       "title": "Attendance IO is open source",
-      "subtitle": "If it's been useful, a star on GitHub goes a long way \u2014 for both the app and the backend.",
+      "subtitle": "If it's been useful, a star on GitHub goes a long way — for both the app and the backend.",
       "confetti": false,
       "features": [],
       "primaryAction": {

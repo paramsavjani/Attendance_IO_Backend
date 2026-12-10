@@ -11,6 +11,9 @@ class StudentRepositoryAppAction(
 
     fun findBySid(sid: String): DMStudent? = studentRepository.findBySid(sid)
 
+    /** Students whose SID matches a POSIX regex, e.g. one batch's B.Tech branches. */
+    fun countBySidPattern(pattern: String): Long = studentRepository.countBySidPattern(pattern)
+
     fun create(student: DMStudent): DMStudent {
         return studentRepository.save(student)
     }
@@ -35,12 +38,7 @@ class StudentRepositoryAppAction(
         val normalizedQuery = query.trim()
         if (normalizedQuery.isBlank()) return emptyList()
 
-        return if (limit == 10) {
-            studentRepository.findTop10BySidContainingIgnoreCase(normalizedQuery)
-        } else {
-            // Fallback for other limits (though we always use 10)
-            studentRepository.findBySidContainingIgnoreCase(normalizedQuery).take(limit)
-        }
+        return studentRepository.searchBySidOrdered(normalizedQuery, limit)
     }
     
     fun findAllWithFcmToken(): List<DMStudent> {

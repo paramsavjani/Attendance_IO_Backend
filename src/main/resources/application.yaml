@@ -5,6 +5,8 @@ server:
       timeout: 30d
 
 app:
+  github:
+    token: ${GITHUB_TOKEN:} # optional; raises the server's GitHub limit for the contributor list
   analytics:
     # Comma-separated student ids whose app events are never recorded.
     excluded-student-ids: ${ANALYTICS_EXCLUDED_STUDENT_IDS:790}
@@ -12,7 +14,8 @@ app:
     url: ${FRONTEND_URL:http://localhost:8080}
   classes:
     start-date: ${CLASSES_START_DATE:2026-07-22} # Autumn 2026-27: first day of lectures
-    end-date: ${CLASSES_END_DATE:2026-11-20} # Autumn 2026-27: last date of class/lab/tutorial
+    end-date: ${CLASSES_END_DATE:2026-11-20} # Autumn 2026-27: last date of class/lab/tutorial (2nd-4th year)
+    batch-end-dates: "${CLASSES_BATCH_END_DATES:202601|202603|202604|202605|202606|202631|202632=2026-11-27}" # 1st-year B.Tech + BS-MS 2026 (sid prefixes): last class 27 Nov
   auth-debug: ${AUTH_DEBUG:false}
   storage:
     # MinIO for uploaded profile photos (ProfilePictureStorageService). Blank endpoint = uploads off.
@@ -30,12 +33,12 @@ app:
     secret: ${JWT_SECRET:your-secret-key-must-be-at-least-256-bits-32-characters-long-for-hs256-algorithm-param-savjani}
     expiration-months: ${JWT_EXPIRATION_MONTHS:2} # Token expiration in months (1 or 2)
   update:
-    latest-build: ${APP_LATEST_BUILD:179} # Latest app build number (e.g., 132 from GitHub releases)
-    critical-build: ${APP_CRITICAL_BUILD:154} # Minimum supported build number (builds below this require critical update)
+    latest-build: ${APP_LATEST_BUILD:417} # Latest app build number (e.g., 132 from GitHub releases)
+    critical-build: ${APP_CRITICAL_BUILD:417} # Minimum supported build number (builds below this require critical update)
     title: ${APP_UPDATE_TITLE:Update Available} # Title for non-critical updates
     message: ${APP_UPDATE_MESSAGE:A new version is available with new features and bug fixes.} # Message for non-critical updates
     critical-title: ${APP_CRITICAL_TITLE:Update Required} # Title for critical updates
-    critical-message: ${APP_CRITICAL_MESSAGE:A new version is available with new features and bug fixes.} # Message for critical updates
+    critical-message: ${APP_CRITICAL_MESSAGE:Update from the Play Store to get home screen widgets, marking classes from the notification and app icon shortcuts.} # Message for critical updates
 
   security:
     # /api/search/** used to be open to the internet — any student's name, roll number, institute
@@ -56,11 +59,11 @@ app:
     # Optional file for the system prompt; re-read when its mtime changes. Blank uses resources/agent/system-prompt.md.
     system-prompt-path: ${AGENT_SYSTEM_PROMPT_PATH:}
     # Messages one user may send per day (IST). 0 = unlimited.
-    daily-message-limit: ${AGENT_DAILY_MESSAGE_LIMIT:1}
+    daily-message-limit: ${AGENT_DAILY_MESSAGE_LIMIT:5}
     # And per week, Monday to Sunday in IST, resetting at midnight on Sunday night. 0 = unlimited.
     # At roughly ten paise an answer this is the cap that sets the monthly bill: the daily limit only
     # stops one heavy evening, while seven ordinary days cost more than any single one of them.
-    weekly-message-limit: ${AGENT_WEEKLY_MESSAGE_LIMIT:3}
+    weekly-message-limit: ${AGENT_WEEKLY_MESSAGE_LIMIT:0}
     # Comma-separated student ids the limit never applies to; none by default.
     daily-limit-exempt-student-ids: ${AGENT_DAILY_LIMIT_EXEMPT_STUDENT_IDS:}
     # Alumni people shown per answer; the next page is a new question.
@@ -138,6 +141,10 @@ app:
     # Retries with doubling backoff when the model provider throttles (429/402/503) before telling the user it is busy.
     rate-limit-retries: ${AGENT_RATE_LIMIT_RETRIES:3}
     rate-limit-backoff-ms: ${AGENT_RATE_LIMIT_BACKOFF_MS:2000}
+    # Tried in order when the chat model is overloaded or sends nothing; blank turns failover off.
+    fallback-models: ${AGENT_GEMINI_FALLBACK_MODELS:gemini-3-flash-preview,gemini-3.1-flash-lite}
+    model-first-chunk-seconds: ${AGENT_MODEL_FIRST_CHUNK_SECONDS:12}
+    model-cooldown-seconds: ${AGENT_MODEL_COOLDOWN_SECONDS:120}
 
   langfuse:
     # Tracing for assistant turns. Blank host/keys -> LangfuseClient is a no-op; the app still
@@ -171,7 +178,7 @@ spring:
         api-key: ${GEMINI_API_KEY:}
         chat:
           options:
-            model: ${AGENT_GEMINI_MODEL:gemini-3.1-flash-lite}
+            model: ${AGENT_GEMINI_MODEL:gemini-3.5-flash-lite}
             temperature: 0.2
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}

@@ -29,7 +29,8 @@ class AttendanceCalculationService {
         if (minRequired == 0) return remainingClasses
         val minPresentNeeded = (minRequired * totalUntilEndDate) / 100.0
         val minRemainingPresentNeeded = ceil(minPresentNeeded - present).toInt()
-        if (minRemainingPresentNeeded > remainingClasses || minRemainingPresentNeeded < 0) return 0
+        if (minRemainingPresentNeeded <= 0) return remainingClasses
+        if (minRemainingPresentNeeded > remainingClasses) return 0
         return max(0, remainingClasses - minRemainingPresentNeeded)
     }
 

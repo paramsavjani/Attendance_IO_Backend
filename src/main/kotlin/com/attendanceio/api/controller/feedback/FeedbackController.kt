@@ -43,7 +43,7 @@ class FeedbackController(
         } catch (e: IllegalArgumentException) {
             ResponseEntity.status(400).body(FeedbackResponse(0, e.message ?: "Invalid request"))
         } catch (e: Exception) {
-            ResponseEntity.status(500).body(FeedbackResponse(0, "Internal server error: ${e.message}"))
+            ResponseEntity.status(500).body(FeedbackResponse(0, "Internal server error"))
         }
     }
 

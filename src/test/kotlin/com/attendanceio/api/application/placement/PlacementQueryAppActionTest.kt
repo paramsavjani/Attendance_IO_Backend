@@ -50,6 +50,18 @@ class PlacementQueryAppActionTest {
     }
 
     @Test
+    fun `a company's page shows each selected student's photo, and none for a student without one`() {
+        val students = mock(StudentRepositoryAppAction::class.java).also {
+            `when`(it.findBySids(listOf("a", "b"))).thenReturn(listOf(
+                com.attendanceio.api.model.student.DMStudent().apply { sid = "a"; pictureUrl = "https://x/a.jpg" },
+                com.attendanceio.api.model.student.DMStudent().apply { sid = "b"; pictureUrl = "" }
+            ))
+        }
+        val q = PlacementQueryAppAction(repo, students, com.attendanceio.api.application.placement.PlacementExperienceQueryAppAction(mock(com.attendanceio.api.repository.college.PlacementExperienceRepository::class.java)))
+        assertEquals(listOf("https://x/a.jpg", null), q.withPhotos(q.find("google")!!).selections.map { it.pictureUrl })
+    }
+
+    @Test
     fun `placed percent is the batch's B Tech students with any offer over the batch size`() {
         val ids = listOf("202301001", "202301002", "202303001", "202301001", "202501009")
         val repo2 = mock(PlacementCompanyRepository::class.java).also {

@@ -280,7 +280,13 @@ class PlacementQueryAppAction(
             )
     }
 
-    /** Offers held by students whose name or roll number matches, optionally at one company. */
+    /** The company with each selected student's current profile photo filled in, for its page. */
+    fun withPhotos(company: DMPlacementCompany): DMPlacementCompany {
+        val sids = company.selections.mapNotNull { it.studentId?.trim()?.takeIf(String::isNotEmpty) }.distinct()
+        val photos = students.findBySids(sids).associate { it.sid to it.pictureUrl?.takeIf(String::isNotBlank) }
+        return company.copy(selections = company.selections.map { it.copy(pictureUrl = photos[it.studentId?.trim()]) })
+    }
+
     /**
      * Best announced offer (highest CTC, a PPO before a campus offer at equal CTC) per roll number, for the given
      * roll numbers. Missing = nothing announced yet, never "not placed".
@@ -297,6 +303,7 @@ class PlacementQueryAppAction(
             }
     }
 
+    /** Offers held by students whose name or roll number matches, optionally at one company. */
     fun placedStudents(query: String?, company: String?): List<PlacedStudent> {
         val q = query?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
         val c = company?.let { find(it) }

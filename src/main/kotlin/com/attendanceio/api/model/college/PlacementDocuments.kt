@@ -104,7 +104,9 @@ data class PlacementSelection(
     val offerType: String? = null,
     val announcedOn: String? = null,
     val programme: String? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    /** The student's profile photo. Never stored here: filled in from the student table for a company's page. */
+    val pictureUrl: String? = null
 )
 
 /** Package per role as compiled from the placement cell's registration mails. */

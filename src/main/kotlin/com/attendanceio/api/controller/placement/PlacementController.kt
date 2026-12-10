@@ -103,7 +103,7 @@ class PlacementController(
     @GetMapping("/{id}")
     fun company(@AuthenticationPrincipal user: OAuth2User?, @PathVariable id: String): ResponseEntity<DMPlacementCompany> {
         requireStudent(user)
-        return placements.find(id)?.let { ResponseEntity.ok(it) } ?: ResponseEntity.notFound().build()
+        return placements.find(id)?.let { ResponseEntity.ok(placements.withPhotos(it)) } ?: ResponseEntity.notFound().build()
     }
 
     /**

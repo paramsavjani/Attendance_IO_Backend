@@ -2,7 +2,7 @@
   "popups": [
     {
       "id": "experiences-launch-v1",
-      "enabled": true,
+      "enabled": false,
       "requires": [
         "placements",
         "experiences"
@@ -56,7 +56,7 @@
     },
     {
       "id": "placements-launch-v1",
-      "enabled": true,
+      "enabled": false,
       "requires": [
         "placements"
       ],

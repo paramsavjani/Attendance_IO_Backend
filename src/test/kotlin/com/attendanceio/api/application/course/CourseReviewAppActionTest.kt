@@ -82,7 +82,7 @@ class CourseReviewAppActionTest {
         assertEquals("Summer 2025", d.reviews.first().semester)
         assertEquals(listOf(0, 0, 0, 0, 0, 1, 0, 0, 1, 0), d.distribution)
         assertEquals(
-            setOf("id", "rating", "notes", "semester", "isMine", "hidden", "reportedByMe"),
+            setOf("id", "rating", "notes", "teaching", "grading", "workload", "semester", "isMine", "hidden", "reportedByMe"),
             CourseReviewView::class.java.declaredFields.map { it.name }.toSet()
         )
     }
@@ -99,6 +99,20 @@ class CourseReviewAppActionTest {
         assertEquals(400, status(student, "IT304", null))
         assertEquals(400, status(student, "IT304", 5, "x".repeat(2001)))
         assertEquals(404, status(student, "ZZ999", 5))
+        listOf(CourseReviewRequest(5, teaching = 0), CourseReviewRequest(5, grading = 4), CourseReviewRequest(5, workload = -1)).forEach {
+            assertEquals(400, assertFailsWith<CourseReviewException> { action.save(student, "IT304", it) }.status)
+        }
+    }
+
+    @Test
+    fun `quick answers are saved, and can be left out or taken back`() {
+        val mine = review(11, 7, "IT304", 9)
+        `when`(reviews.findByStudentIdAndCourseCode(7, "IT304")).thenReturn(mine)
+        `when`(reviews.findByCourseCodeOrderByIdDesc("IT304")).thenReturn(listOf(review(12, 8, "IT304", 6), mine))
+        val saved = action.save(student, "IT304", CourseReviewRequest(8, teaching = 3, workload = 1))
+        assertEquals(listOf(3, null, 1), saved.myReview!!.let { listOf(it.teaching, it.grading, it.workload) })
+        assertEquals(listOf(11L, 12L), saved.reviews.map { it.id })
+        assertNull(action.save(student, "IT304", CourseReviewRequest(8)).myReview!!.teaching)
     }
 
     @Test

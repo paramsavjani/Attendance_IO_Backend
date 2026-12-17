@@ -67,7 +67,8 @@ class CourseReviewAppAction(
         val all = reviews.findByCourseCodeOrderByIdDesc(code)
         val visible = all.filter { !it.hidden }
         fun view(r: DMCourseReview) = CourseReviewView(
-            id = r.id ?: 0, rating = r.rating, notes = r.notes, semester = semesters[r.subjectId],
+            id = r.id ?: 0, rating = r.rating, notes = r.notes,
+            teaching = r.teaching, grading = r.grading, workload = r.workload, semester = semesters[r.subjectId],
             isMine = student?.id != null && r.studentId == student.id, hidden = r.hidden, reportedByMe = r.id in reported
         )
         return CourseDetailResponse(
@@ -78,8 +79,8 @@ class CourseReviewAppAction(
             distribution = (1..10).map { n -> visible.count { it.rating == n } },
             access = accessTo(student, rows, takenIds(student)).first,
             myReview = all.firstOrNull { student?.id != null && it.studentId == student.id }?.let(::view),
-            // Written ones first: a bare rating is already in the average
-            reviews = visible.sortedBy { it.notes == null }.map(::view)
+            // Those that say something first: a bare rating is already in the average
+            reviews = visible.sortedBy { !it.hasDetails }.map(::view)
         )
     }
 
@@ -97,6 +98,9 @@ class CourseReviewAppAction(
         val rating = req.rating?.takeIf { it in 1..10 } ?: throw CourseReviewException(400, "Pick a rating from 1 to 10.")
         val notes = req.notes?.replace("\r\n", "\n")?.trim()?.takeIf { it.isNotEmpty() }
         if (notes != null && notes.length > MAX_NOTES) throw CourseReviewException(400, "Keep the notes under $MAX_NOTES characters.")
+        if (listOfNotNull(req.teaching, req.grading, req.workload).any { it !in 1..3 }) {
+            throw CourseReviewException(400, "Pick one of the three answers.")
+        }
 
         val review = reviews.findByStudentIdAndCourseCode(studentId, code) ?: DMCourseReview().apply {
             this.studentId = studentId
@@ -105,6 +109,9 @@ class CourseReviewAppAction(
         review.subjectId = subject!!.id!!
         review.rating = rating
         review.notes = notes
+        review.teaching = req.teaching
+        review.grading = req.grading
+        review.workload = req.workload
         reviews.saveAndFlush(review)
         // Says nothing about who: the log must not undo the anonymity
         log.info("course review saved course={}", code)

@@ -1,6 +1,13 @@
 package com.attendanceio.api.model.course
 
-data class CourseReviewRequest(val rating: Int? = null, val notes: String? = null)
+/** [teaching], [grading] and [workload] are optional answers from 1 to 3; see DMCourseReview for what they mean. */
+data class CourseReviewRequest(
+    val rating: Int? = null,
+    val notes: String? = null,
+    val teaching: Int? = null,
+    val grading: Int? = null,
+    val workload: Int? = null
+)
 
 /** Whether the caller may review a course. */
 enum class CourseReviewAccess {
@@ -27,6 +34,9 @@ data class CourseReviewView(
     val id: Long,
     val rating: Int,
     val notes: String?,
+    val teaching: Int?,
+    val grading: Int?,
+    val workload: Int?,
     val semester: String?,
     val isMine: Boolean,
     val hidden: Boolean,

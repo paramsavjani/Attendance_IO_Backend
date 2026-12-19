@@ -163,6 +163,14 @@ docker run -p 8080:8080 \
   attendance-io-backend
 ```
 
+### 6. Run the Tests
+
+```bash
+./gradlew test
+```
+
+The tests need no database or API keys. `CollegeKnowledgeLiveTest` runs against a real MongoDB only when `KB_MONGO_URI` is set, and is skipped otherwise. The same `./gradlew test` runs in GitHub Actions (`.github/workflows/test.yml`) on every pull request and on every push to `master`.
+
 ## 📁 Project Structure
 
 ```

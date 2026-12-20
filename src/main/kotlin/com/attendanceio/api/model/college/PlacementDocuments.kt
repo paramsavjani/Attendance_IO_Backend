@@ -39,6 +39,10 @@ data class DMPlacementCompany(
     val drives: List<PlacementDrive> = emptyList(),
     val selections: List<PlacementSelection> = emptyList(),
     val ctcNotes: List<PlacementCtcNote> = emptyList(),
+    /** Talk, tests and interviews with their dates, oldest first, from the placement cell's schedule mails. */
+    val schedule: List<PlacementEvent> = emptyList(),
+    /** Every shortlist the placement cell mailed for this company, oldest first. */
+    val shortlists: List<PlacementShortlist> = emptyList(),
     val updatedAt: String? = null
 )
 
@@ -106,6 +110,43 @@ data class PlacementSelection(
     val programme: String? = null,
     val notes: String? = null,
     /** The student's profile photo. Never stored here: filled in from the student table for a company's page. */
+    val pictureUrl: String? = null
+)
+
+/** One dated step of a company's process. Time, venue and note are null when no mail gave them. */
+data class PlacementEvent(
+    /** talk | test | case | gd | interview | process */
+    val stage: String,
+    val label: String,
+    /** ISO date. */
+    val date: String,
+    /** Last day, when it ran over several. */
+    val endDate: String? = null,
+    /** As the mail says it: "2:30 PM" or "After the talk". */
+    val time: String? = null,
+    val venue: String? = null,
+    val note: String? = null
+)
+
+/** One shortlist: the B.Tech students called for [round]. */
+data class PlacementShortlist(
+    /** What they were shortlisted for, e.g. "Online test", "Interview"; "Next round" when the mail didn't say. */
+    val round: String,
+    val role: String? = null,
+    val sharedOn: String,
+    /** Names added to an earlier list for the same round. */
+    val extended: Boolean = false,
+    val waitlist: Boolean = false,
+    /** Master's students on the same list, counted but not named. */
+    val others: Int = 0,
+    val students: List<PlacementShortlistStudent> = emptyList()
+)
+
+data class PlacementShortlistStudent(
+    val studentId: String,
+    val name: String,
+    val role: String? = null,
+    /** Never stored here: filled in from the student table for a company's page. */
     val pictureUrl: String? = null
 )
 

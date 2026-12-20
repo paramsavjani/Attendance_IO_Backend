@@ -76,7 +76,8 @@ class PlacementAgentTools(
         name = "get_placement_company",
         description = "One company of the 2026-27 season in full: every drive (date, offer type, location, CPI cut-off, programmes it was open for, bond), " +
             "each role's UG/PG package, stipend and job description, the text of the attached JD files (CTC breakdown, rounds, skills, " +
-            "eligibility, bond), and every student it selected or gave a PPO."
+            "eligibility, bond), its schedule (talk, test and interview dates, times and venues), who was shortlisted for each round, and every student " +
+            "it selected or gave a PPO. Use for 'when was X's OA / interview' and 'who was shortlisted at X' too."
     )
     fun getPlacementCompany(
         @ToolParam(description = "Company name or part of it, e.g. 'tekion', 'unify', 'wells fargo'") company: String,
@@ -204,6 +205,16 @@ class PlacementAgentTools(
             mapOf("name" to s.name, "rollNumber" to s.studentId, "kind" to s.kind, "role" to s.role, "ctc" to s.ctc, "stipend" to s.stipend, "announcedOn" to s.announcedOn)
         },
         "selectedCount" to selectedCount,
+        "schedule" to schedule.map { e ->
+            listOfNotNull(e.label, listOfNotNull(e.date, e.endDate).joinToString(" to "), e.time, e.venue, e.note).joinToString(" | ")
+        }.ifEmpty { null },
+        "shortlists" to shortlists.map { l ->
+            mapOf(
+                "for" to l.round, "role" to l.role, "sharedOn" to l.sharedOn, "addedLater" to l.extended, "waitlist" to l.waitlist,
+                "btechCount" to l.students.size, "mastersCount" to l.others,
+                "students" to l.students.joinToString("; ") { s -> "${s.name} (${s.studentId})" + (s.role?.let { " - $it" } ?: "") }
+            )
+        }.ifEmpty { null },
         "result" to resultStatus(this),
         "note" to if (!onPortal) "Not on the placement portal this season (a PPO from a summer internship or an off-campus drive); details come from the results only." else null
     )

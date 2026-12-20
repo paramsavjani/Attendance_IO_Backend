@@ -4,6 +4,8 @@ import com.attendanceio.api.model.college.DMPlacementCompany
 import com.attendanceio.api.model.college.PlacementDrive
 import com.attendanceio.api.model.college.PlacementProfile
 import com.attendanceio.api.model.college.PlacementSelection
+import com.attendanceio.api.model.college.PlacementShortlist
+import com.attendanceio.api.model.college.PlacementShortlistStudent
 import com.attendanceio.api.model.placement.PlacementMonth
 import com.attendanceio.api.model.placement.PlacementPlacedMonth
 import com.attendanceio.api.repository.college.PlacementCompanyRepository
@@ -56,6 +58,21 @@ class PlacementQueryAppActionTest {
         }
         val q = PlacementQueryAppAction(repo, students, com.attendanceio.api.application.placement.PlacementExperienceQueryAppAction(mock(com.attendanceio.api.repository.college.PlacementExperienceRepository::class.java)))
         assertEquals(listOf("https://x/a.jpg", null), q.withPhotos(q.find("google")!!).selections.map { it.pictureUrl })
+    }
+
+    @Test
+    fun `a company's page shows shortlisted students' photos too, asking for each student once`() {
+        val co = DMPlacementCompany(
+            "s", "2026-27", "S", selections = listOf(PlacementSelection(studentId = "a", kind = "Campus")),
+            shortlists = listOf(PlacementShortlist("Interview", sharedOn = "2026-09-01", students = listOf(PlacementShortlistStudent("a", "A"), PlacementShortlistStudent("b", "B"))))
+        )
+        val students = mock(StudentRepositoryAppAction::class.java).also {
+            `when`(it.photosBySid(listOf("a", "b"))).thenReturn(mapOf("a" to "https://x/a.jpg"))
+        }
+        val q = PlacementQueryAppAction(repo, students, com.attendanceio.api.application.placement.PlacementExperienceQueryAppAction(mock(com.attendanceio.api.repository.college.PlacementExperienceRepository::class.java)))
+        val shown = q.withPhotos(co)
+        assertEquals(listOf("https://x/a.jpg", null), shown.shortlists.single().students.map { it.pictureUrl })
+        assertEquals("https://x/a.jpg", shown.selections.single().pictureUrl)
     }
 
     @Test

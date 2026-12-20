@@ -11,8 +11,8 @@ import java.time.LocalDate
 
 /**
  * One student on one company's shortlist for interviews this season, taken from the placement cell's shortlist mails
- * (online-test-only lists are left out). Used only to ask a student to share their own interview experience; never
- * shown to anyone else. Loaded on the server from the mails, not from the app.
+ * (online-test-only lists are left out). Used only to ask a student to share their own interview experience. The
+ * shortlists shown on a company's page come from the placements collection instead. Loaded on the server from the mails, not from the app.
  */
 @Entity
 @Table(

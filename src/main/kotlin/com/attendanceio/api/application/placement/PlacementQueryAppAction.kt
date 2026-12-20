@@ -293,10 +293,14 @@ class PlacementQueryAppAction(
         return e.copy(author = author.copy(pictureUrl = students.photosBySid(listOf(author.roll))[author.roll.trim()]))
     }
 
-    /** The company with each selected student's current profile photo filled in, for its page. */
+    /** The company with each selected and shortlisted student's current profile photo filled in, for its page. */
     fun withPhotos(company: DMPlacementCompany): DMPlacementCompany {
-        val photos = students.photosBySid(company.selections.mapNotNull { it.studentId })
-        return company.copy(selections = company.selections.map { it.copy(pictureUrl = photos[it.studentId?.trim()]) })
+        val shortlisted = company.shortlists.flatMap { l -> l.students.map { it.studentId } }
+        val photos = students.photosBySid((company.selections.mapNotNull { it.studentId } + shortlisted).distinct())
+        return company.copy(
+            selections = company.selections.map { it.copy(pictureUrl = photos[it.studentId?.trim()]) },
+            shortlists = company.shortlists.map { l -> l.copy(students = l.students.map { it.copy(pictureUrl = photos[it.studentId.trim()]) }) }
+        )
     }
 
     /**

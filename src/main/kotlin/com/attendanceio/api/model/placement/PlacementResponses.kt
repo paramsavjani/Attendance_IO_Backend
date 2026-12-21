@@ -5,7 +5,9 @@ import com.attendanceio.api.model.college.ExperienceAuthor
 data class PlacementListResponse(
     val season: String?,
     val summary: PlacementSeasonSummary,
-    val companies: List<PlacementCompanyCard>
+    val companies: List<PlacementCompanyCard>,
+    /** Updates the caller hasn't opened yet, over every company. */
+    val unreadUpdates: Int = 0
 )
 
 data class PlacementSeasonSummary(
@@ -127,7 +129,9 @@ data class PlacementCompanyCard(
     /** Who the company selected, so the list can be searched by student name or roll number. */
     val students: List<PlacementCardStudent> = emptyList(),
     /** Seniors' interview experiences for this company (GET /api/placements/experiences?company=id). */
-    val experienceCount: Int = 0
+    val experienceCount: Int = 0,
+    /** This company's updates the caller hasn't opened yet. */
+    val unreadUpdates: Int = 0
 )
 
 data class PlacementCardStudent(val id: String?, val name: String?)

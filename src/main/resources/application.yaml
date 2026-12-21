@@ -46,6 +46,10 @@ app:
     # authenticated search call will see 401 on friend search until they update; set this to true to
     # restore the old behaviour while a new build ships, then set it back to false.
     public-student-search: ${PUBLIC_STUDENT_SEARCH:false}
+  placements:
+    # Hourly silent message that keeps the unread placement updates number on the app icon right while the
+    # app is closed (see PlacementBadgeService). Phones show no notification for it.
+    icon-badge-push: ${PLACEMENTS_ICON_BADGE_PUSH:false}
   agent:
     # Messages (user + assistant) replayed to the model per turn, taken from the end of the thread.
     history-window: ${AGENT_HISTORY_WINDOW:8}

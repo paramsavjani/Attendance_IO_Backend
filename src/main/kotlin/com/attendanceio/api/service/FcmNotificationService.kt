@@ -138,6 +138,18 @@ class FcmNotificationService {
         }
     }
     
+    /** Sends data the app handles by itself; the phone shows no notification. */
+    fun sendSilent(fcmToken: String, data: Map<String, String>): Boolean = try {
+        if (FirebaseApp.getApps().isEmpty()) false
+        else {
+            FirebaseMessaging.getInstance().send(Message.builder().setToken(fcmToken).putAllData(data).build())
+            true
+        }
+    } catch (e: Exception) {
+        logger.debug("Silent message to token {}... failed: {}", fcmToken.take(20), e.message)
+        false
+    }
+
     /**
      * Send notification to multiple FCM tokens
      * @return Number of successfully sent notifications

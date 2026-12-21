@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import com.attendanceio.api.application.placement.PlacementExperienceQueryAppAction
 import com.attendanceio.api.application.placement.PlacementQueryAppAction
+import com.attendanceio.api.application.placement.PlacementUpdatesAppAction
 import com.attendanceio.api.service.PlacementJdStorageService
 import com.attendanceio.api.util.DemoUserUtil
 import org.springframework.http.CacheControl
@@ -39,13 +40,31 @@ class PlacementController(
     private val experiences: PlacementExperienceQueryAppAction,
     private val submissions: ExperienceSubmissionAppAction,
     private val sharePrompts: ExperienceSharePromptAppAction,
+    private val updates: PlacementUpdatesAppAction,
     private val studentRepositoryAppAction: StudentRepositoryAppAction
 ) {
-    /** Season summary plus every company, latest activity first. */
+    /** Season summary plus every company, latest activity first, with how many updates the caller hasn't opened. */
     @GetMapping
     fun list(@AuthenticationPrincipal user: OAuth2User?): ResponseEntity<PlacementListResponse> {
         requireStudent(user)
-        return ResponseEntity.ok(placements.list())
+        val list = placements.list()
+        return ResponseEntity.ok(studentId(user)?.let { updates.withUnread(list, it) } ?: list)
+    }
+
+    /** The caller opened this company: its updates stop counting on their badges. */
+    @PostMapping("/{id}/seen")
+    fun markSeen(@AuthenticationPrincipal user: OAuth2User?, @PathVariable id: String): ResponseEntity<Void> {
+        requireStudent(user)
+        studentId(user)?.let { updates.markSeen(it, id) }
+        return ResponseEntity.noContent().build()
+    }
+
+    /** "Mark all as read" on the list. */
+    @PostMapping("/seen")
+    fun markAllSeen(@AuthenticationPrincipal user: OAuth2User?): ResponseEntity<Void> {
+        requireStudent(user)
+        studentId(user)?.let { updates.markSeen(it, null) }
+        return ResponseEntity.noContent().build()
     }
 
     /** Seniors' interview experiences without their text, optionally for one company, and the count per company. */
@@ -125,6 +144,9 @@ class PlacementController(
             .header("Content-Disposition", ContentDisposition.inline().filename(file).build().toString())
             .body(bytes)
     }
+
+    private fun studentId(user: OAuth2User?): Long? =
+        user?.getAttribute<String>("email")?.let { studentRepositoryAppAction.findByEmail(it)?.id }
 
     private fun requireStudent(user: OAuth2User?) {
         if (user == null) throw ResponseStatusException(HttpStatus.UNAUTHORIZED)

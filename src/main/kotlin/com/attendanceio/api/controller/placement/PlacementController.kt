@@ -51,11 +51,11 @@ class PlacementController(
         return ResponseEntity.ok(studentId(user)?.let { updates.withUnread(list, it) } ?: list)
     }
 
-    /** The caller opened this company: its updates stop counting on their badges. */
+    /** The caller opened this company, on this [tab] (roles, selected, timeline): those updates stop counting on their badges. */
     @PostMapping("/{id}/seen")
-    fun markSeen(@AuthenticationPrincipal user: OAuth2User?, @PathVariable id: String): ResponseEntity<Void> {
+    fun markSeen(@AuthenticationPrincipal user: OAuth2User?, @PathVariable id: String, @RequestParam(required = false) tab: String?): ResponseEntity<Void> {
         requireStudent(user)
-        studentId(user)?.let { updates.markSeen(it, id) }
+        studentId(user)?.let { updates.markSeen(it, id, tab) }
         return ResponseEntity.noContent().build()
     }
 
@@ -63,7 +63,7 @@ class PlacementController(
     @PostMapping("/seen")
     fun markAllSeen(@AuthenticationPrincipal user: OAuth2User?): ResponseEntity<Void> {
         requireStudent(user)
-        studentId(user)?.let { updates.markSeen(it, null) }
+        studentId(user)?.let { updates.markAllSeen(it) }
         return ResponseEntity.noContent().build()
     }
 

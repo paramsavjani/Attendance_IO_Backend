@@ -9,6 +9,7 @@ import com.attendanceio.api.model.placement.DMPlacementSeen
 import com.attendanceio.api.repository.placement.PlacementSeenRepository
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
@@ -47,25 +48,34 @@ class PlacementUpdatesTest {
     }
 
     @Test
-    fun `opening a company clears only that company, and mark all clears the unread ones`() {
+    fun `each tab clears by itself, and mark all clears the unread companies`() {
         val now = LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()
         val a = co("a").copy(resultOn = now, drives = listOf(PlacementDrive(1, "A", registrationStart = now)))
         val b = co("b").copy(resultOn = now)
         val placements = mock(PlacementQueryAppAction::class.java).also { `when`(it.all()).thenReturn(listOf(a, b, co("quiet"))) }
         val repo = mock(PlacementSeenRepository::class.java)
         val action = PlacementUpdatesAppAction(placements, repo)
-        assertEquals(mapOf("a" to 2, "b" to 1), action.unreadByCompany(7))
+        assertEquals(mapOf("a" to mapOf("roles" to 1, "selected" to 1), "b" to mapOf("selected" to 1)), action.unreadByCompany(7))
 
-        action.markSeen(7, "a")
+        action.markSeen(7, "a", "timeline") // nothing new there
+        action.markSeen(7, "a", "selected")
+        verify(repo, never()).upsert(7, "a", "")
+        verify(repo).upsert(7, "a", "result:$now:0")
+        val half = DMPlacementSeen().apply { studentId = 7; companyId = "a"; seenKeys = "result:$now:0" }
+        `when`(repo.findByStudentId(7)).thenReturn(listOf(half))
+        assertEquals(mapOf("roles" to 1), action.unreadByCompany(7)["a"])
+        action.markSeen(7, "a", "roles")
         verify(repo).upsert(7, "a", "drive:1\nresult:$now:0")
+        action.markSeen(8, "a", null) // an app without tab numbers
+        verify(repo).upsert(8, "a", "drive:1\nresult:$now:0")
         val row = DMPlacementSeen().apply { studentId = 7; companyId = "a"; seenKeys = "drive:1\nresult:$now:0" }
         `when`(repo.findByStudentId(7)).thenReturn(listOf(row))
         `when`(repo.findAll()).thenReturn(listOf(row))
-        assertEquals(mapOf("b" to 1), action.unreadByCompany(7))
+        assertEquals(mapOf("b" to mapOf("selected" to 1)), action.unreadByCompany(7))
         assertEquals(mapOf(7L to 1, 8L to 3), action.unreadTotals(listOf(7, 8)))
 
         org.mockito.Mockito.clearInvocations(repo)
-        action.markSeen(7, null)
+        action.markAllSeen(7)
         verify(repo).findByStudentId(7)
         verify(repo).upsert(7, "b", "result:$now:0")
         verifyNoMoreInteractions(repo)

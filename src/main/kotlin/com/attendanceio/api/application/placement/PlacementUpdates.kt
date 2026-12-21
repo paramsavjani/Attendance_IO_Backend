@@ -26,4 +26,11 @@ object PlacementUpdates {
             .forEach { out += "event:${it.stage}:${it.label}:${it.date}:${it.time ?: ""}" }
         return out
     }
+
+    /** The company page tab an update is on. Each is on one tab only, so the tabs add up to the company's number. */
+    fun tabOf(key: String): String = when (key.substringBefore(':')) {
+        "drive" -> "roles"
+        "result" -> "selected"
+        else -> "timeline"
+    }
 }

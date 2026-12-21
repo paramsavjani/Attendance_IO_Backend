@@ -130,8 +130,9 @@ data class PlacementCompanyCard(
     val students: List<PlacementCardStudent> = emptyList(),
     /** Seniors' interview experiences for this company (GET /api/placements/experiences?company=id). */
     val experienceCount: Int = 0,
-    /** This company's updates the caller hasn't opened yet. */
-    val unreadUpdates: Int = 0
+    /** This company's updates the caller hasn't opened yet, and on which tab of its page they are (roles, selected, timeline). */
+    val unreadUpdates: Int = 0,
+    val unreadByTab: Map<String, Int> = emptyMap()
 )
 
 data class PlacementCardStudent(val id: String?, val name: String?)

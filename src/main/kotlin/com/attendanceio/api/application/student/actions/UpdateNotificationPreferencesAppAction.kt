@@ -11,7 +11,8 @@ class UpdateNotificationPreferencesAppAction(
     data class Request(
         val dailyReminderHours: List<Int>?,
         val afterLectureReminderEnabled: Boolean?,
-        val pollNotificationsEnabled: Boolean? = null
+        val pollNotificationsEnabled: Boolean? = null,
+        val placementNotificationsEnabled: Boolean? = null
     )
 
     fun execute(student: DMStudent, request: Request): DMStudent {
@@ -25,6 +26,7 @@ class UpdateNotificationPreferencesAppAction(
         }
         request.afterLectureReminderEnabled?.let { student.afterLectureReminderEnabled = it }
         request.pollNotificationsEnabled?.let { student.pollNotificationsEnabled = it }
+        request.placementNotificationsEnabled?.let { student.placementNotificationsEnabled = it }
         studentRepositoryAppAction.update(student)
         return student
     }

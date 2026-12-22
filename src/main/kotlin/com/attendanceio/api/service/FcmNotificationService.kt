@@ -168,5 +168,23 @@ class FcmNotificationService {
         }
         return successCount
     }
-}
 
+    /** One notification to many phones, 500 at a time, so a whole-college send takes seconds. Returns how many went out. */
+    fun sendToMany(fcmTokens: List<String>, title: String, body: String, data: Map<String, String> = emptyMap()): Int {
+        if (FirebaseApp.getApps().isEmpty()) {
+            logger.error("Firebase not initialized. Cannot send notifications.")
+            return 0
+        }
+        val notification = Notification.builder().setTitle(title).setBody(body).build()
+        return fcmTokens.chunked(500).sumOf { tokens ->
+            try {
+                FirebaseMessaging.getInstance().sendEach(tokens.map {
+                    Message.builder().setToken(it).setNotification(notification).putAllData(data).build()
+                }).successCount
+            } catch (e: Exception) {
+                logger.error("Failed to send \"{}\" to {} phones: {}", title, tokens.size, e.message)
+                0
+            }
+        }
+    }
+}

@@ -66,6 +66,10 @@ class DMStudent : BaseEntity() {
     @Column(name = "poll_notifications_enabled", nullable = false, columnDefinition = "boolean not null default true")
     var pollNotificationsEnabled: Boolean = true
 
+    /** Push for new placement updates (new companies, shortlists, results). See PlacementNotificationService. */
+    @Column(name = "placement_notifications_enabled", nullable = false, columnDefinition = "boolean not null default true")
+    var placementNotificationsEnabled: Boolean = true
+
     /** The student's quote from the 2027 batch yearbook, imported from the yearbook sheet. */
     @Column(name = "quote", columnDefinition = "TEXT")
     var quote: String? = null

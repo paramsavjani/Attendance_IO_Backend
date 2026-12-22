@@ -103,7 +103,8 @@ class AuthController(
     data class UpdateNotificationPreferencesRequest(
         val dailyReminderHours: List<Int>?,
         val afterLectureReminderEnabled: Boolean?,
-        val pollNotificationsEnabled: Boolean? = null
+        val pollNotificationsEnabled: Boolean? = null,
+        val placementNotificationsEnabled: Boolean? = null
     )
 
     @PutMapping("/notification-preferences")
@@ -121,7 +122,8 @@ class AuthController(
             UpdateNotificationPreferencesAppAction.Request(
                 request.dailyReminderHours,
                 request.afterLectureReminderEnabled,
-                request.pollNotificationsEnabled
+                request.pollNotificationsEnabled,
+                request.placementNotificationsEnabled
             )
         )
         log.info("PUT /api/user/notification-preferences -> 200. email={}, dailyReminderHours={}, afterLectureReminderEnabled={}", email, updated.reminderHours(), updated.afterLectureReminderEnabled)
@@ -129,7 +131,8 @@ class AuthController(
             "message" to "Notification preferences updated",
             "dailyReminderHours" to updated.reminderHours(),
             "afterLectureReminderEnabled" to updated.afterLectureReminderEnabled,
-            "pollNotificationsEnabled" to updated.pollNotificationsEnabled
+            "pollNotificationsEnabled" to updated.pollNotificationsEnabled,
+            "placementNotificationsEnabled" to updated.placementNotificationsEnabled
         ))
     }
 
@@ -160,6 +163,7 @@ class AuthController(
         "dailyReminderHours" to reminderHours(),
         "afterLectureReminderEnabled" to afterLectureReminderEnabled,
         "pollNotificationsEnabled" to pollNotificationsEnabled,
+        "placementNotificationsEnabled" to placementNotificationsEnabled,
         "isDemo" to isDemo
     )
 
@@ -180,6 +184,7 @@ class AuthController(
         "dailyReminderHours" to emptyList<Int>(),
         "afterLectureReminderEnabled" to true,
         "pollNotificationsEnabled" to true,
+        "placementNotificationsEnabled" to true,
         "isDemo" to true
     )
 

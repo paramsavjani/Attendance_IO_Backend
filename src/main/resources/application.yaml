@@ -50,6 +50,8 @@ app:
     # Hourly silent message that keeps the unread placement updates number on the app icon right while the
     # app is closed (see PlacementBadgeService). Phones show no notification for it.
     icon-badge-push: ${PLACEMENTS_ICON_BADGE_PUSH:false}
+    # Notification to every DAU student who keeps it on when a company has news (see PlacementNotificationService).
+    update-push: ${PLACEMENTS_UPDATE_PUSH:false}
   agent:
     # Messages (user + assistant) replayed to the model per turn, taken from the end of the thread.
     history-window: ${AGENT_HISTORY_WINDOW:8}

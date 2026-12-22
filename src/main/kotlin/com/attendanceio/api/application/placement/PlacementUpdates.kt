@@ -1,7 +1,31 @@
 package com.attendanceio.api.application.placement
 
 import com.attendanceio.api.model.college.DMPlacementCompany
+import com.attendanceio.api.model.college.PlacementDrive
+import com.attendanceio.api.model.college.PlacementEvent
+import com.attendanceio.api.model.college.PlacementShortlist
 import java.time.LocalDate
+
+/** One update on a company. */
+sealed interface PlacementUpdate {
+    val key: String
+
+    data class Drive(val drive: PlacementDrive) : PlacementUpdate {
+        override val key = "drive:${drive.eventId}"
+    }
+
+    data class Shortlist(val list: PlacementShortlist) : PlacementUpdate {
+        override val key = list.run { "shortlist:$sharedOn:$round:${role ?: ""}:$extended:$waitlist:${students.size}" }
+    }
+
+    data class Result(val day: String, val selected: Int) : PlacementUpdate {
+        override val key = "result:$day:$selected"
+    }
+
+    data class Event(val event: PlacementEvent) : PlacementUpdate {
+        override val key = event.run { "event:$stage:$label:$date:${time ?: ""}" }
+    }
+}
 
 /**
  * What counts as an update on a company: a drive opening, a shortlist or a result from the last [FRESH_DAYS] days,
@@ -12,20 +36,20 @@ import java.time.LocalDate
 object PlacementUpdates {
     const val FRESH_DAYS = 7L
 
-    fun keys(c: DMPlacementCompany, today: LocalDate): Set<String> {
+    fun of(c: DMPlacementCompany, today: LocalDate): List<PlacementUpdate> {
         val since = today.minusDays(FRESH_DAYS - 1).toString()
         fun fresh(day: String?) = day != null && day.take(10) >= since
-        val out = LinkedHashSet<String>()
-        c.drives.filter { fresh(it.registrationStart) }.forEach { out += "drive:${it.eventId}" }
-        c.shortlists.filter { fresh(it.sharedOn) }
-            .forEach { out += "shortlist:${it.sharedOn}:${it.round}:${it.role ?: ""}:${it.extended}:${it.waitlist}:${it.students.size}" }
         val results = c.selections.filter { fresh(it.announcedOn) }.groupingBy { it.announcedOn!! }.eachCount()
-        results.forEach { (day, n) -> out += "result:$day:$n" }
-        if (fresh(c.resultOn) && c.resultOn !in results) out += "result:${c.resultOn}:0"
-        c.schedule.filter { (it.endDate ?: it.date) >= today.toString() }
-            .forEach { out += "event:${it.stage}:${it.label}:${it.date}:${it.time ?: ""}" }
-        return out
+        return buildList {
+            c.drives.filter { fresh(it.registrationStart) }.forEach { add(PlacementUpdate.Drive(it)) }
+            c.shortlists.filter { fresh(it.sharedOn) }.forEach { add(PlacementUpdate.Shortlist(it)) }
+            results.forEach { (day, n) -> add(PlacementUpdate.Result(day, n)) }
+            c.resultOn?.takeIf { fresh(it) && it !in results }?.let { add(PlacementUpdate.Result(it, 0)) }
+            c.schedule.filter { (it.endDate ?: it.date) >= today.toString() }.forEach { add(PlacementUpdate.Event(it)) }
+        }.distinctBy { it.key }
     }
+
+    fun keys(c: DMPlacementCompany, today: LocalDate): Set<String> = of(c, today).mapTo(LinkedHashSet()) { it.key }
 
     /** The company page tab an update is on. Each is on one tab only, so the tabs add up to the company's number. */
     fun tabOf(key: String): String = when (key.substringBefore(':')) {

@@ -1,6 +1,49 @@
 {
   "popups": [
     {
+      "id": "placement-notifications-v1",
+      "enabled": true,
+      "requires": [
+        "placements",
+        "placement_notifications"
+      ],
+      "type": "once",
+      "date": null,
+      "icon": "bell",
+      "badge": "New",
+      "title": "Placement notifications are on",
+      "subtitle": "You'll get one when there is placement news. Don't want them? Turn them off anytime.",
+      "confetti": false,
+      "features": [
+        {
+          "icon": "briefcase",
+          "title": "New companies",
+          "description": "With the CTC and stipend."
+        },
+        {
+          "icon": "users",
+          "title": "Shortlists and results",
+          "description": "As soon as they're added to the app."
+        },
+        {
+          "icon": "bell",
+          "title": "How to turn them off",
+          "description": "Profile → Notifications → Placement updates."
+        }
+      ],
+      "primaryAction": {
+        "label": "Keep them on",
+        "route": null,
+        "icon": "check"
+      },
+      "secondaryAction": {
+        "label": "Open notification settings",
+        "route": "/profile?notifications=1",
+        "icon": "arrow"
+      },
+      "showDismiss": false
+    },
+    {
       "id": "experiences-launch-v1",
       "enabled": false,
       "requires": [

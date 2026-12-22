@@ -115,6 +115,16 @@ class PlacementNotificationServiceTest {
     }
 
     @Test
+    fun `a known company opening registration again never notifies`() {
+        val old = PlacementDrive(1, "D", registrationStart = "2026-10-01T10:00:00+05:30")
+        val again = PlacementDrive(2, "D", registrationStart = "2026-12-21T10:00:00+05:30")
+        val f = Fixture(co("x").copy(drives = listOf(again, old)))
+        f.service.announce(now)
+        assertEquals(2, f.claimed.size)
+        verifyNoInteractions(f.fcm)
+    }
+
+    @Test
     fun `a new company gives its CTC and stipend, and no deadline`() {
         fun body(vararg profiles: PlacementProfile): String {
             val drive = PlacementDrive(1, "D", registrationStart = "2026-12-21T17:20:00+05:30", registrationEnd = "2026-12-22T09:00:00+05:30", profiles = profiles.toList())

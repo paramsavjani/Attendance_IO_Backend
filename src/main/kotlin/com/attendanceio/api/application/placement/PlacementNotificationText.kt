@@ -9,11 +9,11 @@ import java.text.DecimalFormat
 object PlacementNotificationText {
     data class Message(val title: String, val body: String, val route: String)
 
-    /** One message for everything new on a company, or null when it only has new dates: those never notify. */
+    /** One message for everything new on a company, or null when nothing in it notifies: new dates, and a known company opening registration again. */
     fun forCompany(c: DMPlacementCompany, updates: List<PlacementUpdate>): Message? {
         val results = updates.filterIsInstance<PlacementUpdate.Result>()
         val shortlists = updates.filterIsInstance<PlacementUpdate.Shortlist>()
-        val drives = updates.filterIsInstance<PlacementUpdate.Drive>()
+        val drives = updates.filterIsInstance<PlacementUpdate.Drive>().takeIf { it.size == c.drives.size }.orEmpty()
         val title = when {
             results.isNotEmpty() -> "${c.name} results are out"
             shortlists.isNotEmpty() -> "${c.name} shortlist is out"

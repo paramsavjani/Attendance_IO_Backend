@@ -15,7 +15,7 @@ import java.time.ZoneId
 
 /**
  * Notifies DAU students about new companies, shortlists and results (see PlacementUpdates), one message per company,
- * unless they turned placement notifications off in Profile. New dates only count on the badges. New data is picked up within minutes of an import, between 8 AM and
+ * unless they turned placement notifications off in Profile. New dates and reopened registrations only count on the badges. New data is picked up within minutes of an import, between 8 AM and
  * 11 PM; anything imported at night waits for the morning. The first run only notes what is already there, so turning
  * this on never announces old news. Off unless `app.placements.update-push` is on.
  */

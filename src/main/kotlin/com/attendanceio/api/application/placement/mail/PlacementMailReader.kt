@@ -137,7 +137,7 @@ class PlacementMailReader(
         if (profiles.any { Regex("""(?i)CTC|LPA|gross|base pay""").containsMatchIn(it.description ?: "") }) notes += "The description also talks about pay; check the package is right."
         if (Regex("""(?i)google form""").containsMatchIn(one)) notes += "The mail also asks students to fill a Google form."
         if (unread.isNotEmpty()) notes += "Job description files are added by the nightly check: ${unread.joinToString()}."
-        if (company != null) notes += "$name already has ${company.drives.size} drive(s); this adds another."
+        if (company != null) notes += "$name already has ${company.drives.size} drive(s); this adds another, without a notification."
         val duplicate = company?.drives?.any { it.registrationStart != null && it.registrationStart == start } == true
         if (duplicate) notes += "This drive is already in the app."
         val drive = PlacementDrive(

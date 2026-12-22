@@ -52,6 +52,11 @@ app:
     icon-badge-push: ${PLACEMENTS_ICON_BADGE_PUSH:false}
     # Notification to every DAU student who keeps it on when a company has news (see PlacementNotificationService).
     update-push: ${PLACEMENTS_UPDATE_PUSH:false}
+    # Placement mails sent in by the Google script (see PlacementMailController): the college account it runs in and
+    # the script's own client id. Off until both are set. The reviewer (roll number) is told when one needs approval.
+    mail-account: ${PLACEMENTS_MAIL_ACCOUNT:}
+    mail-script-client-id: ${PLACEMENTS_MAIL_SCRIPT_CLIENT_ID:}
+    mail-reviewer-sid: ${PLACEMENTS_MAIL_REVIEWER_SID:}
   agent:
     # Messages (user + assistant) replayed to the model per turn, taken from the end of the thread.
     history-window: ${AGENT_HISTORY_WINDOW:8}

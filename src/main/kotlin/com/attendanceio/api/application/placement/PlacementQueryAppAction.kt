@@ -1,5 +1,6 @@
 package com.attendanceio.api.application.placement
 
+import com.attendanceio.api.application.placement.mail.PlacementMailUpdates
 import com.attendanceio.api.model.college.DMPlacementCompany
 import com.attendanceio.api.model.college.DMPlacementExperience
 import com.attendanceio.api.model.college.PlacementSelection
@@ -34,7 +35,9 @@ import java.util.concurrent.atomic.AtomicReference
 class PlacementQueryAppAction(
     private val repository: PlacementCompanyRepository,
     private val students: StudentRepositoryAppAction,
-    private val experiences: PlacementExperienceQueryAppAction
+    private val experiences: PlacementExperienceQueryAppAction,
+    /** Approved mail updates the imported collection doesn't have yet. */
+    private val mailUpdates: PlacementMailUpdates? = null
 ) {
     private data class Snapshot(val at: Long, val companies: List<DMPlacementCompany>)
     private data class BatchCount(val at: Long, val pattern: String, val count: Int)
@@ -75,7 +78,7 @@ class PlacementQueryAppAction(
     fun all(): List<DMPlacementCompany> {
         val now = System.currentTimeMillis()
         cache.get()?.takeIf { now - it.at < CACHE_MS }?.let { return it.companies }
-        val fresh = repository.findAll().sortedBy { it.name.lowercase() }
+        val fresh = repository.findAll().let { mailUpdates?.addTo(it) ?: it }.sortedBy { it.name.lowercase() }
         cache.set(Snapshot(now, fresh))
         return fresh
     }

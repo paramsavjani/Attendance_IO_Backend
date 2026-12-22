@@ -58,6 +58,8 @@ class SecurityConfig(
                 "/api/app/popups",
                 "/api/app/update",
                 "/api/app/bundles/*",
+                // The Google script that sends placement mails; PlacementMailController checks its Google identity.
+                "/api/placement-mails/intake",
                 // Uploaded profile photos: random names, fetched by <img> tags that send no token.
                 "/api/profile-pictures/**",
                 // Code contributors and their photos: public GitHub data, cached by the server.

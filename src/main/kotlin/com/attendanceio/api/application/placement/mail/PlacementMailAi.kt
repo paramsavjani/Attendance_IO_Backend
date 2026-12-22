@@ -28,7 +28,9 @@ class PlacementMailAi(
     private val properties: AgentProperties,
     private val backoff: AgentModelBackoff,
     private val json: JsonMapper,
-    @Value("\${spring.ai.model.chat:}") private val provider: String
+    @Value("\${spring.ai.model.chat:}") private val provider: String,
+    // Without a name the client falls back to its own default, which Google may have retired
+    @Value("\${spring.ai.google.genai.chat.options.model:}") private val modelName: String
 ) {
     data class Reading(val summary: String = "", val events: List<Event> = emptyList())
     data class Event(val stage: String = "", val label: String = "", val date: String = "", val time: String? = null, val venue: String? = null)
@@ -44,7 +46,7 @@ class PlacementMailAi(
         model?.call(
             Prompt(
                 listOf(SystemMessage(INSTRUCTIONS), UserMessage("Sent on $received\nSubject: ${withoutPeople(subject)}\n\n${withoutPeople(body).take(4000)}")),
-                GoogleGenAiChatOptions.builder().temperature(0.0).responseMimeType("application/json").build()
+                GoogleGenAiChatOptions.builder().model(modelName).temperature(0.0).responseMimeType("application/json").build()
             )
         )?.result?.output?.text?.let { json.readValue(it, Reading::class.java) }?.let { r ->
             r.summary.replace(Regex("""\s+"""), " ").trim().take(240) to r.events.take(6).mapNotNull { event(it, received) }

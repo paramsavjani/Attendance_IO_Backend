@@ -4,6 +4,8 @@ import com.attendanceio.api.application.placement.PlacementQueryAppAction
 import com.attendanceio.api.application.placement.mail.PlacementMailAi
 import com.attendanceio.api.application.placement.mail.PlacementMailUpdates
 import com.attendanceio.api.model.college.DMPlacementCompany
+import com.attendanceio.api.model.college.PlacementEvent
+import com.attendanceio.api.model.college.PlacementSelection
 import com.attendanceio.api.model.placement.DMPlacementMail
 import com.attendanceio.api.model.placement.PlacementMailRequest
 import com.attendanceio.api.repository.placement.PlacementMailRepository
@@ -32,7 +34,10 @@ class PlacementMailIntakeServiceTest {
         `when`(r.existsByMessageId(anyString())).thenAnswer { i -> stored.any { it.messageId == i.arguments[0] } }
         `when`(r.findByStatusAndImportedAtIsNullOrderByReceivedAtAsc("APPROVED")).thenAnswer { stored.filter { it.status == "APPROVED" } }
     }
-    private val acme = DMPlacementCompany("acme", "2026-27", "Acme")
+    private val acme = DMPlacementCompany(
+        "acme", "2026-27", "Acme", resultDeclared = true, selections = listOf(PlacementSelection(studentId = "202301901", name = "Asha Mehta", kind = "Campus")),
+        schedule = listOf(PlacementEvent("test", "Online test", "2026-12-24", time = "9:15 AM"))
+    )
     private val fcm = mock(FcmNotificationService::class.java)
 
     private fun run(test: (PlacementMailIntakeService, PlacementMailUpdates) -> Unit) {
@@ -57,6 +62,16 @@ class PlacementMailIntakeServiceTest {
         val nova = updates.addTo(listOf(acme)).last()
         assertEquals(listOf("Nova.tech", 20_000_001, 4.0), listOf(nova.name, nova.drives.single().eventId, nova.minCtcLpa))
         verifyNoInteractions(fcm)
+    }
+
+    @Test
+    fun `what the app already shows doesn't wait, a changed time does`() = run { intake, _ ->
+        fun test(time: String) = "PFB the schedule of Acme.\nOnline Assessment:\nDate: 24th December, 2026\nTime: $time"
+        assertEquals("IGNORED", intake.take(mail("k1", "spc@dau.ac.in", "[Acme] Results", "1 202301901 Asha Mehta")))
+        assertEquals("IGNORED", intake.take(mail("k2", "spc@dau.ac.in", "[Acme] Tentative Schedule", test("9:15 AM"))))
+        assertEquals("PENDING", intake.take(mail("k3", "spc@dau.ac.in", "[Acme] Tentative Schedule", test("10:30 AM"))))
+        assertEquals("PENDING", intake.take(mail("k4", "spc@dau.ac.in", "[Acme] Results", "1 202301902 Ravi Shah")))
+        assertEquals("PENDING", intake.take(mail("k5", "spc@dau.ac.in", "[Acme] Results", "PFA the results.")))
     }
 
     @Test

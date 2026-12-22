@@ -4,6 +4,7 @@ import com.attendanceio.api.application.placement.PlacementQueryAppAction
 import com.attendanceio.api.application.placement.mail.MailText
 import com.attendanceio.api.application.placement.mail.PlacementMailAi
 import com.attendanceio.api.application.placement.mail.PlacementMailReader
+import com.attendanceio.api.application.placement.mail.PlacementMailUpdates
 import com.attendanceio.api.model.placement.DMPlacementMail
 import com.attendanceio.api.model.placement.PlacementMailRequest
 import com.attendanceio.api.repository.placement.PlacementMailRepository
@@ -54,7 +55,8 @@ class PlacementMailIntakeService(
             val ok = a.data != null && runCatching { rows += MailText.sheetRows(Base64.getDecoder().decode(a.data)) }.onFailure { log.warn("Can't read a mail's attachment: {}", it.message) }.isSuccess
             a.name.take(120).takeIf { !ok }
         }
-        val reader = PlacementMailReader(placements.all()) { sids -> students.findBySids(sids).mapNotNull { s -> s.name?.let { s.sid to it } }.toMap() }
+        val companies = placements.all()
+        val reader = PlacementMailReader(companies) { sids -> students.findBySids(sids).mapNotNull { s -> s.name?.let { s.sid to it } }.toMap() }
         val read = reader.read(r.subject, body, day, rows, unread)
         var update = read.update
         val notes = read.notes.toMutableList()
@@ -71,6 +73,8 @@ class PlacementMailIntakeService(
                 }
             }
         }
+        val shown = (ready || PlacementMailReader.ALL_KNOWN in notes) && PlacementMailUpdates.shown(companies, update)
+        if (shown) notes += "All of this is already in the app."
         val mail = DMPlacementMail().apply {
             messageId = r.messageId
             subject = r.subject.take(300)
@@ -81,7 +85,7 @@ class PlacementMailIntakeService(
             this.notes = notes.distinct().joinToString("\n")
             // Not approvable until the drive below has its final id
             this.ready = ready && update.drive == null
-            status = if (read.ignore) "IGNORED" else "PENDING"
+            status = if (read.ignore || shown) "IGNORED" else "PENDING"
             payload = json.writeValueAsString(update)
         }
         val saved = try {

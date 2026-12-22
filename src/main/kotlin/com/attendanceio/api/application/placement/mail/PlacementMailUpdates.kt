@@ -37,6 +37,15 @@ class PlacementMailUpdates(private val mails: PlacementMailRepository, private v
             return if (companies.any { it.id == id }) companies.map { if (it.id == id) new else it } else companies + new
         }
 
+        /** Whether the app already shows all of [u]. A changed time or venue is not the same. */
+        fun shown(companies: List<DMPlacementCompany>, u: PlacementMailUpdate): Boolean {
+            val old = companies.firstOrNull { it.id == u.companyId } ?: return false
+            val new = merge(old, u)
+            return new.drives == old.drives && new.selections == old.selections && new.shortlists.size == old.shortlists.size &&
+                new.resultDeclared == old.resultDeclared && new.resultNote == old.resultNote &&
+                u.events.all { e -> old.schedule.any { it.copy(note = null) == e.copy(note = null) } }
+        }
+
         private fun merge(c: DMPlacementCompany, u: PlacementMailUpdate): DMPlacementCompany {
             val drives = if (u.drive == null || c.drives.any { it.eventId == u.drive.eventId || it.registrationStart != null && it.registrationStart == u.drive.registrationStart }) c.drives
             else listOf(u.drive) + c.drives

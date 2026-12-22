@@ -105,7 +105,7 @@ class PlacementMailReader(
                 offerType = if (ppo) "PPO" else offer, announcedOn = received.toString(), programme = "B.Tech (2023 batch)", notes = "From the placement cell's result mail"
             )
         }
-        if (btech.isNotEmpty() && selections.isEmpty()) notes += "Everyone on this list is already in the app."
+        if (btech.isNotEmpty() && selections.isEmpty()) notes += ALL_KNOWN
         if (selections.isNotEmpty() && selections.any { it.ctc == null }) notes += "The package isn't clear for everyone, so it is left empty."
         val note = when {
             btech.isNotEmpty() -> null
@@ -260,6 +260,7 @@ class PlacementMailReader(
     }
 
     companion object {
+        const val ALL_KNOWN = "Everyone on this list is already in the app."
         private val BTECH_2023 = Regex("""2023(01|03|04|05|06)\d{3}""")
         /** Nine digits starting with an admission year; a serial number may be stuck in front of it. */
         private val ROLL = Regex("""20[12]\d{6}(?!\d)""")

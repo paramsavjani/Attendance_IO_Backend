@@ -19,8 +19,9 @@ import java.time.ZoneId
 import java.util.Base64
 
 /**
- * Takes in one placement-cell mail from the Google script, reads it, and keeps the result for approval on the admin
- * site. Students see and hear nothing until then. The reviewer gets one notification when a mail needs a decision.
+ * Takes in one placement-cell mail from the Google script and reads it. With `mail-auto-approve` on, a mail that was
+ * read without doubt is approved right away; every other one waits for the admin site or the nightly check, and
+ * students see and hear nothing of it until then.
  */
 @Service
 class PlacementMailIntakeService(
@@ -30,12 +31,19 @@ class PlacementMailIntakeService(
     private val ai: PlacementMailAi,
     private val fcm: FcmNotificationService,
     private val json: JsonMapper,
-    @Value("\${app.placements.mail-reviewer-sid:}") private val reviewerSid: String
+    @Value("\${app.placements.mail-reviewer-sid:}") private val reviewerSid: String,
+    @Value("\${app.placements.mail-auto-approve:false}") private val autoApprove: Boolean = false
 ) {
     companion object {
         /** Drives announced by mail get ids from here up, clear of the portal's and the daily check's. */
         const val EVENT_ID_BASE = 20_000_000
         private val SENDERS = setOf("spc@dau.ac.in", "placement_website@dau.ac.in")
+        /** Notes that don't put in doubt what was read. Any other note keeps a mail waiting. */
+        private val HARMLESS = Regex(
+            "Job description files are added by .*|The mail also asks students to fill a Google form\\.|These are interim results; .*|" +
+                "The mail doesn't say which round .*|The mail gives no package \\(CTC\\)\\.|The package isn't clear for everyone, .*|" +
+                ".* already has \\d+ drive\\(s\\); .*|\\d+ of \\d+ students aren't on the app, .*"
+        )
         private val IST = ZoneId.of("Asia/Kolkata")
     }
 
@@ -96,6 +104,11 @@ class PlacementMailIntakeService(
         update.drive?.let {
             saved.payload = json.writeValueAsString(update.copy(drive = it.copy(eventId = EVENT_ID_BASE + saved.id!!.toInt())))
             saved.ready = ready
+            mails.save(saved)
+        }
+        if (autoApprove && saved.status == "PENDING" && saved.ready && notes.all(HARMLESS::matches)) {
+            saved.status = "APPROVED"
+            saved.decidedAt = Instant.now()
             mails.save(saved)
         }
         log.info("Placement mail {} taken in: {} {} ready={}", saved.id, saved.kind, saved.status, saved.ready)

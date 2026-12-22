@@ -40,11 +40,11 @@ class PlacementMailIntakeServiceTest {
     )
     private val fcm = mock(FcmNotificationService::class.java)
 
-    private fun run(test: (PlacementMailIntakeService, PlacementMailUpdates) -> Unit) {
+    private fun run(auto: Boolean = false, test: (PlacementMailIntakeService, PlacementMailUpdates) -> Unit) {
         ApplicationContextRunner().withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration::class.java)).run { ctx ->
             val json = ctx.getBean(JsonMapper::class.java)
             val placements = mock(PlacementQueryAppAction::class.java).also { `when`(it.all()).thenReturn(listOf(acme)) }
-            test(PlacementMailIntakeService(repo, placements, mock(StudentRepositoryAppAction::class.java), mock(PlacementMailAi::class.java), fcm, json, ""), PlacementMailUpdates(repo, json))
+            test(PlacementMailIntakeService(repo, placements, mock(StudentRepositoryAppAction::class.java), mock(PlacementMailAi::class.java), fcm, json, "", auto), PlacementMailUpdates(repo, json))
         }
     }
 
@@ -72,6 +72,19 @@ class PlacementMailIntakeServiceTest {
         assertEquals("PENDING", intake.take(mail("k3", "spc@dau.ac.in", "[Acme] Tentative Schedule", test("10:30 AM"))))
         assertEquals("PENDING", intake.take(mail("k4", "spc@dau.ac.in", "[Acme] Results", "1 202301902 Ravi Shah")))
         assertEquals("PENDING", intake.take(mail("k5", "spc@dau.ac.in", "[Acme] Results", "PFA the results.")))
+    }
+
+    @Test
+    fun `with auto-approve on, only what was read without doubt is published`() = run(auto = true) { intake, updates ->
+        assertEquals("APPROVED", intake.take(mail("a1", "spc@dau.ac.in", "[Acme] Results", "1 202301902 Ravi Shah")))
+        assertEquals(2, updates.addTo(listOf(acme)).single().selections.size)
+        assertEquals("PENDING", intake.take(mail("a2", "spc@dau.ac.in", "[Acme] Results", "PFA the results.")))
+        val wrongDay = "PFB the schedule of Acme.\nOnline Assessment:\nDate: 24th December, 2026 (Monday)\nTime: 10:30 AM"
+        assertEquals("PENDING", intake.take(mail("a3", "spc@dau.ac.in", "[Acme] Tentative Schedule", wrongDay)))
+        assertTrue(stored.last().ready)
+        assertEquals("PENDING", intake.take(mail("a4", "spc@dau.ac.in", "[Acme Corporation Global] Results", "1 202301903 Neel Trivedi")))
+        assertEquals("APPROVED", intake.take(mail("a5", "placement_website@dau.ac.in", "Registration is open for Nova.tech", "Registration Starts on : 2026-12-22 16:55:00 Registration\nEnds on : 2026-12-23 09:00:00 Offer Type : Internship Category : A Open for\n: BTech Posting\nLocation(s) : Ahmedabad UG Criteria : 7PG Criteria :\nNoneCompany Profile Details: Profile 1 Name: Developer\nDescription: Stipend: 15,000 per month UG Package(LPA): None PG Package(LPA): None")))
+        assertEquals(20_000_005, updates.addTo(listOf(acme)).last().drives.single().eventId)
     }
 
     @Test

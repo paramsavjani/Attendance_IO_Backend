@@ -57,6 +57,8 @@ app:
     mail-account: ${PLACEMENTS_MAIL_ACCOUNT:}
     mail-script-client-id: ${PLACEMENTS_MAIL_SCRIPT_CLIENT_ID:}
     mail-reviewer-sid: ${PLACEMENTS_MAIL_REVIEWER_SID:}
+    # On: mails read without doubt are published at once; the rest still wait
+    mail-auto-approve: ${PLACEMENTS_MAIL_AUTO_APPROVE:false}
   agent:
     # Messages (user + assistant) replayed to the model per turn, taken from the end of the thread.
     history-window: ${AGENT_HISTORY_WINDOW:8}

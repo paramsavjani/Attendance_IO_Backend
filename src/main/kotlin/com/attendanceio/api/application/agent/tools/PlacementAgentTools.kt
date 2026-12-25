@@ -58,7 +58,7 @@ class PlacementAgentTools(
                 rows.take(LIST_LIMIT).map { c ->
                     mapOf(
                         "company" to c.name, "offerTypes" to c.offerTypes, "roles" to c.roles.take(5), "openFor" to c.programmes,
-                        "maxCtcLpa" to c.maxCtcLpa, "minCpi" to c.minCpi, "selected" to c.selectedCount, "ppos" to c.ppoCount.takeIf { it > 0 },
+                        "maxCtcLpa" to c.maxCtcLpa, "minCpi" to c.minCpi, "selected" to c.selectedCount, "mastersSelected" to c.mastersSelections.size.takeIf { it > 0 }, "ppos" to c.ppoCount.takeIf { it > 0 },
                         "result" to resultStatus(c),
                         "lastActivity" to c.lastActivity?.take(10)
                     )
@@ -106,7 +106,7 @@ class PlacementAgentTools(
             if (query != null) rows.mapNotNull { it.studentId }.distinct().take(3).forEach { sid -> mentionBySid(toolContext, sid) }
             AgentListResult(rows.take(80), rows.size, when {
                 rows.isEmpty() && query != null -> "NO RESULT ANNOUNCED YET for '$query' — this is NOT the same as 'not placed'. The portal " +
-                    "only lists selections the placement cell has announced (B.Tech 2023 batch, this season, so far); drives are still " +
+                    "only lists selections the placement cell has announced (B.Tech 2023 batch and the master's results shared so far, this season); drives are still " +
                     "going on, and off-campus offers, internships converting later and other batches aren't on it. Say exactly that: " +
                     "no result announced on the portal yet, never 'not placed' or 'no placement'."
                 rows.isEmpty() -> "No selections matched."
@@ -172,6 +172,7 @@ class PlacementAgentTools(
 
     /** "N selected", "declared: no B.Tech student selected (...)" or "not declared yet" — 0 is a real result only when declared. */
     private fun resultStatus(c: DMPlacementCompany): String = when {
+        c.mastersSelections.isNotEmpty() -> "${c.selectedCount} B.Tech and ${c.mastersSelections.size} master's students selected"
         c.selectedCount > 0 -> "${c.selectedCount} selected"
         c.resultDeclared -> "declared${c.resultOn?.let { " on ${it.take(10)}" } ?: ""}: 0 B.Tech students selected" +
             (c.resultNote?.let { " ($it)" } ?: "")
@@ -205,6 +206,9 @@ class PlacementAgentTools(
             mapOf("name" to s.name, "rollNumber" to s.studentId, "kind" to s.kind, "role" to s.role, "ctc" to s.ctc, "stipend" to s.stipend, "announcedOn" to s.announcedOn)
         },
         "selectedCount" to selectedCount,
+        "mastersSelected" to mastersSelections.map { s ->
+            mapOf("name" to s.name, "rollNumber" to s.studentId, "programme" to s.programme, "kind" to s.kind, "role" to s.role, "ctc" to s.ctc, "stipend" to s.stipend, "announcedOn" to s.announcedOn)
+        }.ifEmpty { null },
         "schedule" to schedule.map { e ->
             listOfNotNull(e.label, listOfNotNull(e.date, e.endDate).joinToString(" to "), e.time, e.venue, e.note).joinToString(" | ")
         }.ifEmpty { null },
@@ -212,7 +216,8 @@ class PlacementAgentTools(
             mapOf(
                 "for" to l.round, "role" to l.role, "sharedOn" to l.sharedOn, "addedLater" to l.extended, "waitlist" to l.waitlist,
                 "btechCount" to l.students.size, "mastersCount" to l.others,
-                "students" to l.students.joinToString("; ") { s -> "${s.name} (${s.studentId})" + (s.role?.let { " - $it" } ?: "") }
+                "students" to l.students.joinToString("; ") { s -> "${s.name} (${s.studentId})" + (s.role?.let { " - $it" } ?: "") },
+                "mastersStudents" to l.masters.joinToString("; ") { s -> "${s.name} (${s.studentId})" }.ifEmpty { null }
             )
         }.ifEmpty { null },
         "result" to resultStatus(this),

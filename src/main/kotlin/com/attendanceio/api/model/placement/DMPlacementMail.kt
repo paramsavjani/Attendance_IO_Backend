@@ -81,6 +81,7 @@ data class PlacementMailUpdate(
     val resultOn: String? = null,
     val resultNote: String? = null,
     val selections: List<PlacementSelection> = emptyList(),
+    val mastersSelections: List<PlacementSelection> = emptyList(),
     val shortlist: PlacementShortlist? = null,
     val events: List<PlacementEvent> = emptyList(),
     /** The mail corrects an earlier schedule: its events replace the ones with the same name. */

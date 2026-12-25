@@ -91,7 +91,9 @@ class PlacementQueryAppAction(
         return PlacementListResponse(companies.firstOrNull()?.season, summary(companies).copy(insights = insights(companies)), cards)
     }
 
-    fun summary(companies: List<DMPlacementCompany> = all()): PlacementSeasonSummary {
+    /** The B.Tech season: master's selections, and companies that came only for master's, are left out of every number. */
+    fun summary(everyone: List<DMPlacementCompany> = all()): PlacementSeasonSummary {
+        val companies = everyone.filterNot(PlacementProgrammes::mastersOnly)
         val allOffers = companies.flatMap { c -> c.selections.map { c to it } }
         // House rule: a student with several offers counts once, at their best offer (highest package; if none has
         // a package, the earliest). Every headline number below is per student; company pages still list every offer.
@@ -298,11 +300,17 @@ class PlacementQueryAppAction(
 
     /** The company with each selected and shortlisted student's current profile photo filled in, for its page. */
     fun withPhotos(company: DMPlacementCompany): DMPlacementCompany {
-        val shortlisted = company.shortlists.flatMap { l -> l.students.map { it.studentId } }
-        val photos = students.photosBySid((company.selections.mapNotNull { it.studentId } + shortlisted).distinct())
+        val shortlisted = company.shortlists.flatMap { l -> (l.students + l.masters).map { it.studentId } }
+        val photos = students.photosBySid(((company.selections + company.mastersSelections).mapNotNull { it.studentId } + shortlisted).distinct())
         return company.copy(
             selections = company.selections.map { it.copy(pictureUrl = photos[it.studentId?.trim()]) },
-            shortlists = company.shortlists.map { l -> l.copy(students = l.students.map { it.copy(pictureUrl = photos[it.studentId.trim()]) }) }
+            mastersSelections = company.mastersSelections.map { it.copy(pictureUrl = photos[it.studentId?.trim()]) },
+            shortlists = company.shortlists.map { l ->
+                l.copy(
+                    students = l.students.map { it.copy(pictureUrl = photos[it.studentId.trim()]) },
+                    masters = l.masters.map { it.copy(pictureUrl = photos[it.studentId.trim()]) }
+                )
+            }
         )
     }
 
@@ -314,7 +322,7 @@ class PlacementQueryAppAction(
         val wanted = rollNumbers.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
         if (wanted.isEmpty()) return emptyMap()
         return all()
-            .flatMap { co -> co.selections.mapNotNull { s -> s.studentId?.trim()?.takeIf { it in wanted }?.let { it to (co to s) } } }
+            .flatMap { co -> (co.selections + co.mastersSelections).mapNotNull { s -> s.studentId?.trim()?.takeIf { it in wanted }?.let { it to (co to s) } } }
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, offers) ->
                 val (co, s) = offers.maxWith(compareBy<Pair<DMPlacementCompany, PlacementSelection>> { it.second.ctcLpa ?: -1.0 }.thenBy { if (it.second.kind == "PPO") 1 else 0 })
@@ -328,10 +336,10 @@ class PlacementQueryAppAction(
         val c = company?.let { find(it) }
         return all()
             .filter { c == null || it.id == c.id }
-            .flatMap { co -> co.selections.map { co to it } }
+            .flatMap { co -> (co.selections + co.mastersSelections).map { co to it } }
             .filter { (_, s) -> q == null || (s.studentId ?: "").contains(q) || q.split(Regex("\\s+")).all { w -> (s.name ?: "").lowercase().contains(w) } }
             .sortedWith(compareBy<Pair<DMPlacementCompany, PlacementSelection>> { it.second.name ?: "" }.thenBy { it.second.announcedOn ?: "" })
-            .map { (co, s) -> PlacedStudent(s.studentId, s.name, co.id, co.name, s.kind, s.role, s.ctc, s.ctcLpa, s.stipend, s.offerType, s.announcedOn) }
+            .map { (co, s) -> PlacedStudent(s.studentId, s.name, co.id, co.name, s.kind, s.role, s.ctc, s.ctcLpa, s.stipend, s.offerType, s.announcedOn, s.programme) }
     }
 
     private fun DMPlacementCompany.toCard(experienceCount: Int) = PlacementCompanyCard(
@@ -348,7 +356,10 @@ class PlacementQueryAppAction(
         resultDeclared = resultDeclared || selectedCount > 0,
         lastActivity = lastActivity,
         onPortal = onPortal,
-        students = selections.map { PlacementCardStudent(it.studentId?.trim(), it.name) },
-        experienceCount = experienceCount
+        students = (selections + mastersSelections).map { PlacementCardStudent(it.studentId?.trim(), it.name) },
+        experienceCount = experienceCount,
+        mastersSelected = mastersSelections.groupingBy { PlacementProgrammes.mastersLabel(it.studentId) }.eachCount(),
+        minPgCtcLpa = drives.flatMap { it.profiles }.mapNotNull { it.pgCtcMin }.minOrNull(),
+        maxPgCtcLpa = drives.flatMap { it.profiles }.flatMap { listOfNotNull(it.pgCtcMin, it.pgCtcMax) }.maxOrNull()
     )
 }

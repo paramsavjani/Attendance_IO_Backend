@@ -132,7 +132,12 @@ data class PlacementCompanyCard(
     val experienceCount: Int = 0,
     /** This company's updates the caller hasn't opened yet, and on which tab of its page they are (roles, selected, timeline). */
     val unreadUpdates: Int = 0,
-    val unreadByTab: Map<String, Int> = emptyMap()
+    val unreadByTab: Map<String, Int> = emptyMap(),
+    /** Selected master's students per programme, e.g. {"M.Tech": 2, "M.Sc IT": 1}; [selectedCount] is B.Tech only. */
+    val mastersSelected: Map<String, Int> = emptyMap(),
+    /** The advertised package for master's students, when the drive gave one. */
+    val minPgCtcLpa: Double? = null,
+    val maxPgCtcLpa: Double? = null
 )
 
 data class PlacementCardStudent(val id: String?, val name: String?)
@@ -148,7 +153,8 @@ data class PlacedStudent(
     val ctcLpa: Double?,
     val stipend: String?,
     val offerType: String?,
-    val announcedOn: String?
+    val announcedOn: String?,
+    val programme: String? = null
 )
 
 /** GET /api/placements/experiences: every experience without its text, and how many each company has. */

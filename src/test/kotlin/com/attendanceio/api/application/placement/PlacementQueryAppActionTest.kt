@@ -163,6 +163,27 @@ class PlacementQueryAppActionTest {
     }
 
     @Test
+    fun `master's selections show on the card but never change the B Tech numbers`() {
+        val btech = PlacementSelection(studentId = "202301901", name = "A", kind = "Campus", ctcLpa = 10.0)
+        fun pg(id: String) = PlacementSelection(studentId = id, name = id, kind = "Campus", ctcLpa = 40.0)
+        val mtechOnly = PlacementDrive(eventId = 2, title = "y", openFor = listOf("MTech"), profiles = listOf(PlacementProfile(pgCtcMin = 14.0, pgCtcMax = 18.0)))
+        val repo2 = mock(PlacementCompanyRepository::class.java).also {
+            `when`(it.findAll()).thenReturn(listOf(
+                DMPlacementCompany("x", "2026-27", "X", onPortal = true, selections = listOf(btech), selectedCount = 1, mastersSelections = listOf(pg("202511901"), pg("202511902"), pg("202512901"), pg("202519901"))),
+                DMPlacementCompany("y", "2026-27", "Y", onPortal = true, resultDeclared = true, drives = listOf(mtechOnly), mastersSelections = listOf(pg("202511903")))
+            ))
+        }
+        val q = PlacementQueryAppAction(repo2, mock(StudentRepositoryAppAction::class.java), PlacementExperienceQueryAppAction(mock(com.attendanceio.api.repository.college.PlacementExperienceRepository::class.java)))
+        val list = q.list()
+        assertEquals(listOf<Any?>(1, 10.0, 10.0, 1, 0), list.summary.run { listOf(studentsSelected, averageCtcLpa, highestCtcLpa, companiesOnPortal, companiesWithNoSelection) })
+        val cards = list.companies.associateBy { it.id }
+        assertEquals(mapOf("M.Tech" to 2, "M.Sc IT" to 1, "Master's" to 1), cards.getValue("x").mastersSelected)
+        assertEquals(1, cards.getValue("x").selectedCount)
+        assertEquals(14.0 to 18.0, cards.getValue("y").run { minPgCtcLpa to maxPgCtcLpa })
+        assertEquals("X", q.bestOffers(listOf("202511901")).getValue("202511901").company)
+    }
+
+    @Test
     fun `list cards carry the selected students`() {
         val cards = action.list().companies.associateBy { it.id }
         assertEquals(listOf("c", "d"), cards.getValue("tekion").students.map { it.name })

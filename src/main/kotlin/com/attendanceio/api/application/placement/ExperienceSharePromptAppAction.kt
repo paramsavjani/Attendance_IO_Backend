@@ -39,7 +39,7 @@ class ExperienceSharePromptAppAction(
 
         val out = LinkedHashMap<String, SharePromptCompany>()
         placements.all()
-            .flatMap { co -> co.selections.filter { it.studentId?.trim() == roll }.map { co to it } }
+            .flatMap { co -> (co.selections + co.mastersSelections).filter { it.studentId?.trim() == roll }.map { co to it } }
             .sortedByDescending { it.second.announcedOn ?: "" }
             .forEach { (co, s) ->
                 out.putIfAbsent(co.id, SharePromptCompany(co.id, co.name, "SELECTED", s.kind, shared(co.id, co.name)))

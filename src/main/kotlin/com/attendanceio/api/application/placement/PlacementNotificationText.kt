@@ -20,15 +20,27 @@ object PlacementNotificationText {
             drives.isNotEmpty() -> "New company: ${c.name}"
             else -> return null
         }
-        val lines = results.map { if (it.selected == 0) "No B.Tech student was selected." else "${students(it.selected, "B.Tech ")} selected." } +
+        val lines = results.map(::result) +
             shortlists.map { shortlist(it.list) } +
-            listOfNotNull(drives.takeIf { it.isNotEmpty() }?.let { pay(it.flatMap { d -> d.drive.profiles }) })
+            listOfNotNull(drives.takeIf { it.isNotEmpty() }?.let { new ->
+                val pay = pay(new.flatMap { d -> d.drive.profiles })
+                // Most who get this are B.Tech students, so say it first when they can't apply
+                if (new.any { PlacementProgrammes.openForBtech(it.drive) }) pay
+                else "Only for ${new.flatMap { it.drive.openForLabels }.distinct().joinToString(", ").ifEmpty { "master's" }}. $pay"
+            })
         return Message(title, lines.joinToString(" "), "/placements/${c.id}")
     }
 
     /** For a big batch of news at once, so phones don't get a pile of notifications. */
     fun forMany(names: List<String>): Message =
         Message("${names.size} companies have placement updates", names.take(3).joinToString(", ") + " and ${names.size - 3} more", "/placements")
+
+    private fun result(r: PlacementUpdate.Result): String = when {
+        r.selected == 0 && r.masters == 0 -> "No B.Tech student was selected."
+        r.masters == 0 -> "${students(r.selected, "B.Tech ")} selected."
+        r.selected == 0 -> "${students(r.masters, "master's ")} selected."
+        else -> "${students(r.selected, "B.Tech ")} and ${students(r.masters, "master's ")} selected."
+    }
 
     private fun shortlist(s: PlacementShortlist): String {
         val what = if (s.waitlist) "waitlisted" else "shortlisted"

@@ -9,6 +9,7 @@ import com.attendanceio.api.application.agent.AgentSystemPromptLoader
 import com.attendanceio.api.application.agent.AgentToolCallRecorder
 import com.attendanceio.api.application.agent.AgentToolRouter
 import com.attendanceio.api.application.agent.FailoverChatModel
+import com.attendanceio.api.application.agent.JsonToolErrors
 import com.attendanceio.api.application.placement.PlacementAccess
 import com.attendanceio.api.application.agent.`public`.PublicAgentAnswerCache
 import com.attendanceio.api.application.agent.`public`.PublicAgentConversationMemory
@@ -139,6 +140,7 @@ class ChatWithAgentAppAction(
             // request (they live in the cache), so the only way back from a tool name to its
             // Kotlin method is this resolver.
             .resolutionFallbackEnabled(true)
+            .toolExecutionExceptionProcessor(JsonToolErrors())
             .build()
         return DefaultChatClientBuilder(
             model,

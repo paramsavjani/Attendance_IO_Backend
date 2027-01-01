@@ -44,10 +44,10 @@
       "showDismiss": false
     },
     {
-      "id": "app-review-2027-v1",
+      "id": "app-review-2027-v2",
       "enabled": true,
       "requires": [
-        "app_review"
+        "app_review_required"
       ],
       "type": "once",
       "date": null,
@@ -61,8 +61,8 @@
         "action": "app_review"
       },
       "secondaryAction": null,
-      "dismissLabel": "Not now",
-      "showDismiss": true
+      "dismissLabel": null,
+      "showDismiss": false
     },
     {
       "id": "experiences-launch-v1",

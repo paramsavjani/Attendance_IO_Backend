@@ -1,6 +1,27 @@
 {
   "popups": [
     {
+      "id": "app-review-2027-v2",
+      "enabled": true,
+      "requires": [
+        "app_review_required"
+      ],
+      "type": "once",
+      "date": null,
+      "icon": "none",
+      "title": "How is Attendance IO for you?",
+      "subtitle": "Tell us anything: what you like, what's annoying, or what we should add next.",
+      "confetti": false,
+      "features": [],
+      "primaryAction": {
+        "label": "Send review",
+        "action": "app_review"
+      },
+      "secondaryAction": null,
+      "dismissLabel": null,
+      "showDismiss": false
+    },
+    {
       "id": "placement-notifications-v1",
       "enabled": true,
       "requires": [
@@ -41,27 +62,6 @@
         "route": "/profile?notifications=1",
         "icon": "arrow"
       },
-      "showDismiss": false
-    },
-    {
-      "id": "app-review-2027-v2",
-      "enabled": true,
-      "requires": [
-        "app_review_required"
-      ],
-      "type": "once",
-      "date": null,
-      "icon": "none",
-      "title": "How is Attendance IO for you?",
-      "subtitle": "Tell us anything: what you like, what's annoying, or what we should add next.",
-      "confetti": false,
-      "features": [],
-      "primaryAction": {
-        "label": "Send review",
-        "action": "app_review"
-      },
-      "secondaryAction": null,
-      "dismissLabel": null,
       "showDismiss": false
     },
     {

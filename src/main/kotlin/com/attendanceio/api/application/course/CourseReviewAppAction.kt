@@ -49,7 +49,7 @@ class CourseReviewAppAction(
             val ratings = visible[code].orEmpty().map { it.rating }
             CourseSummary(
                 code = code,
-                name = nameOf(code, rows),
+                name = CourseCode.nameOf(code, rows),
                 averageRating = average(ratings),
                 reviewCount = ratings.size,
                 access = accessTo(student, rows, taken).first,
@@ -73,7 +73,7 @@ class CourseReviewAppAction(
         )
         return CourseDetailResponse(
             code = code,
-            name = nameOf(code, rows),
+            name = CourseCode.nameOf(code, rows),
             averageRating = average(visible.map { it.rating }),
             reviewCount = visible.size,
             distribution = (1..10).map { n -> visible.count { it.rating == n } },
@@ -164,9 +164,6 @@ class CourseReviewAppAction(
 
     private fun classesOver(student: DMStudent): Boolean =
         classCalculationService.endDateFor(student.sid)?.let { LocalDate.now().isAfter(it) } ?: false
-
-    private fun nameOf(code: String, rows: List<DMSubject>): String =
-        rows.sortedByDescending { it.id }.firstNotNullOfOrNull { CourseCode.nameOf(it.code, it.name) } ?: code
 
     private fun semesterLabel(subject: DMSubject): String? =
         subject.semester?.let { "${it.type.name.lowercase().replaceFirstChar(Char::uppercase)} ${it.year}" }

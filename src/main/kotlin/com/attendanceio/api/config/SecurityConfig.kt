@@ -60,6 +60,8 @@ class SecurityConfig(
                 "/api/app/bundles/*",
                 // The Google script that sends placement mails; PlacementMailController checks its Google identity.
                 "/api/placement-mails/intake",
+                // Vault files for the admin site's server; VaultController checks the file's own random token.
+                "/api/vault/review/*",
                 // Uploaded profile photos: random names, fetched by <img> tags that send no token.
                 "/api/profile-pictures/**",
                 // Code contributors and their photos: public GitHub data, cached by the server.

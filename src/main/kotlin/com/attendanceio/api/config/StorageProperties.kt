@@ -3,7 +3,7 @@ package com.attendanceio.api.config
 import org.springframework.boot.context.properties.ConfigurationProperties
 
 /**
- * The MinIO bucket that holds uploaded profile photos (`app.storage.*`). MinIO stays on the
+ * The MinIO bucket for profile photos, job descriptions and Acad Vault files (`app.storage.*`). MinIO stays on the
  * VPS's private Docker network: photos reach users through `/api/profile-pictures/{name}`, so
  * the bucket never needs a public port, domain or certificate.
  */

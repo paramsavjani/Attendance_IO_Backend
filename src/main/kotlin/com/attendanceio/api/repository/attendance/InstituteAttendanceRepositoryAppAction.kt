@@ -45,8 +45,8 @@ class InstituteAttendanceRepositoryAppAction(
         return instituteAttendanceRepository.getLatestOfficialCutoffDate()
     }
 
-    fun getBtechStudentOverallAttendance(): List<Array<Any>> {
-        return instituteAttendanceRepository.getBtechStudentOverallAttendance()
+    fun getStudentOverallAttendance(): List<Array<Any>> {
+        return instituteAttendanceRepository.getStudentOverallAttendance()
     }
     
     fun save(instituteAttendance: DMInstituteAttendance): DMInstituteAttendance {

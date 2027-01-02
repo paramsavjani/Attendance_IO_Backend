@@ -57,8 +57,7 @@ interface InstituteAttendanceRepository : JpaRepository<DMInstituteAttendance, L
     fun getLatestOfficialCutoffDate(): LocalDate?
 
     /**
-     * One row per B.Tech student (5th sid digit is 0): the 6-digit sid prefix
-     * (admission year + branch code) and their overall official attendance % in the
+     * One row per student: the 6-digit sid prefix (admission year + programme code) and their overall official attendance % in the
      * current (active) semester.
      */
     @Query("""
@@ -70,10 +69,10 @@ interface InstituteAttendanceRepository : JpaRepository<DMInstituteAttendance, L
         JOIN subjects sub ON sub.id = ia.subject_id
         WHERE ia.is_official = true
           AND sub.semester_id IN (SELECT id FROM semesters WHERE is_active = true)
-          AND st.sid ~ '^[0-9]{4}0[0-9]'
+          AND st.sid ~ '^[0-9]{9}$'
         GROUP BY st.id, LEFT(st.sid, 6)
         HAVING SUM(ia.total_classes) > 0
     """, nativeQuery = true)
-    fun getBtechStudentOverallAttendance(): List<Array<Any>>
+    fun getStudentOverallAttendance(): List<Array<Any>>
 
 }

@@ -2,6 +2,15 @@ package com.attendanceio.api.model.subject
 
 data class BatchAnalysisResponse(
     val academicYear: String,
+    /** B.Tech only, what app versions without [degrees] show. */
+    val batches: List<BatchAnalysisEntry>,
+    /** Every degree with data, B.Tech first. */
+    val degrees: List<DegreeAnalysisEntry>
+)
+
+/** The batches of one degree, e.g. BS-MS. */
+data class DegreeAnalysisEntry(
+    val name: String,
     val batches: List<BatchAnalysisEntry>
 )
 

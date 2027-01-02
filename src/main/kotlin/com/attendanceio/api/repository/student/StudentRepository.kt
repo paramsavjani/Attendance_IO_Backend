@@ -40,7 +40,16 @@ interface StudentRepository : JpaRepository<DMStudent, Long> {
                 WHEN LOWER(TRIM(REGEXP_REPLACE(s.name, '\s+', ' ', 'g'))) = LOWER(TRIM(REGEXP_REPLACE(:query, '\s+', ' ', 'g'))) THEN 0
                 WHEN LOWER(s.name) LIKE LOWER(CONCAT(TRIM(REGEXP_REPLACE(:query, '\s+', ' ', 'g')), '%')) THEN 1
                 WHEN LOWER(s.name) LIKE LOWER(CONCAT('% ', TRIM(REGEXP_REPLACE(:query, '\s+', ' ', 'g')), '%')) THEN 2
-                ELSE 3
+                                -- every word of the query is in the name,in any order
+                WHEN NOT EXISTS (
+                    SELECT 1
+                    FROM unnest(string_to_array(LOWER(TRIM(REGEXP_REPLACE(:query, '\s+', ' ', 'g'))), ' ')) AS token
+                    WHERE token <> ''
+                      AND LOWER(s.name) NOT LIKE CONCAT('%', token, '%')
+                ) THEN 3
+                -- typed without spaces eg "rajkumar" for "Raj Kumar"
+                WHEN LOWER(REGEXP_REPLACE(s.name, '\s+', '', 'g')) LIKE LOWER(CONCAT('%', REGEXP_REPLACE(:query, '\s+', '', 'g'), '%')) THEN 3
+                ELSE 4
               END,
               s.name ASC,
               s.id ASC

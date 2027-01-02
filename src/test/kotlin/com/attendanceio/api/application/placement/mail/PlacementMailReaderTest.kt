@@ -27,7 +27,7 @@ class PlacementMailReaderTest {
     private val reader = PlacementMailReader(listOf(acme)) { names.filterKeys(it::contains) }
 
     @Test
-    fun `a results table gives the B-Tech students only`() {
+    fun `a results table keeps B-Tech and master's students apart`() {
         val body = MailText.own(
             "<div>Hello Everyone,<br><br>PFB the students selected for<b> Acme</b>.</div><table><tr><td>Sr. No</td><td>Student ID</td><td>Name</td><td>Profile</td></tr>" +
                 "<tr><td>1</td><td>202301901</td><td><p>Asha\nMehta</p></td><td>Engineer</td></tr><tr><td>2</td><td>202512999</td><td>Some Master</td><td>Engineer</td></tr></table><div>Congratulations", null
@@ -39,6 +39,25 @@ class PlacementMailReaderTest {
         assertEquals(listOf("202301901", "Asha Mehta", "Engineer", "4 - 5.25", "Campus"), listOf(s.studentId, s.name, s.role, s.ctc, s.kind))
         assertEquals(4.0, s.ctcLpa)
         assertEquals("2026-12-22", r.update.resultOn)
+        // The drive gave no PG package, so the UG one is not passed off as theirs
+        val m = r.update.mastersSelections.single()
+        assertEquals(listOf("202512999", "M.Sc IT (2025 batch)", null), listOf(m.studentId, m.programme, m.ctc))
+    }
+
+    @Test
+    fun `an M-Tech only result and shortlist are kept, and the B-Tech count stays zero`() {
+        val r = reader.read("[Acme] Results", "1 202511901 Mira Rao", day)
+        assertTrue(r.ready, r.notes.toString())
+        assertEquals("M.Tech (2025 batch)", r.update.mastersSelections.single().programme)
+        val once = PlacementMailUpdates.apply(listOf(acme), r.update)
+        assertEquals(once, PlacementMailUpdates.apply(once, r.update))
+        assertTrue(PlacementMailUpdates.shown(once, r.update))
+        assertEquals(listOf(0, 1), once.single().let { listOf(it.selectedCount, it.mastersSelections.size) })
+        val l = reader.read("[Acme] Interview Shortlist", "1 202511901 Mira Rao", day)
+        assertTrue(l.ready, l.notes.toString())
+        assertEquals(listOf(0, 1), l.update.shortlist!!.let { listOf(it.students.size, it.masters.size) })
+        // Another batch is neither
+        assertFalse(reader.read("[Acme] Results", "1 202401901 Some One", day).ready)
     }
 
     @Test
@@ -99,7 +118,9 @@ class PlacementMailReaderTest {
         assertEquals(listOf("Full stack developer", "Tester"), d.profiles.map { it.name })
         assertEquals(listOf("₹15,000 to ₹30,000 per month", "50,000 per month"), d.profiles.map { it.stipend })
         assertEquals(listOf(4.0 to 5.25, 24.0 to 24.0), d.profiles.map { it.ugCtcMin to it.ugCtcMax })
-        assertTrue(reader.read("Registration is open for X", body.replace("BTech, BTechMnC, ", ""), day).ignore)
+        val pg = reader.read("Registration is open for X", body.replace("BTech, BTechMnC, ", ""), day)
+        assertTrue(pg.ready && !pg.ignore, pg.notes.toString())
+        assertEquals(listOf("M.Tech"), pg.update.drive!!.openForLabels)
     }
 
     @Test

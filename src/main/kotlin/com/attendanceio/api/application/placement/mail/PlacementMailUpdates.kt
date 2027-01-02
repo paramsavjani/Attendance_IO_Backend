@@ -1,6 +1,8 @@
 package com.attendanceio.api.application.placement.mail
 
+import com.attendanceio.api.application.placement.PlacementProgrammes
 import com.attendanceio.api.model.college.DMPlacementCompany
+import com.attendanceio.api.model.college.PlacementShortlist
 import com.attendanceio.api.model.placement.PlacementMailUpdate
 import com.attendanceio.api.repository.placement.PlacementMailRepository
 import org.slf4j.LoggerFactory
@@ -41,9 +43,15 @@ class PlacementMailUpdates(private val mails: PlacementMailRepository, private v
         fun shown(companies: List<DMPlacementCompany>, u: PlacementMailUpdate): Boolean {
             val old = companies.firstOrNull { it.id == u.companyId } ?: return false
             val new = merge(old, u)
-            return new.drives == old.drives && new.selections == old.selections && new.shortlists.size == old.shortlists.size &&
+            return new.drives == old.drives && new.selections == old.selections && new.mastersSelections == old.mastersSelections && new.shortlists.size == old.shortlists.size &&
                 new.resultDeclared == old.resultDeclared && new.resultNote == old.resultNote &&
                 u.events.all { e -> old.schedule.any { it.copy(note = null) == e.copy(note = null) } }
+        }
+
+        /** The same mail's list. One imported before master's were kept has none of them, so B.Tech decides when there are any. */
+        private fun same(a: PlacementShortlist, b: PlacementShortlist): Boolean {
+            fun ids(l: PlacementShortlist) = l.students.ifEmpty { l.masters }.map { it.studentId }.toSet()
+            return a.sharedOn == b.sharedOn && ids(a) == ids(b)
         }
 
         private fun merge(c: DMPlacementCompany, u: PlacementMailUpdate): DMPlacementCompany {
@@ -52,7 +60,10 @@ class PlacementMailUpdates(private val mails: PlacementMailRepository, private v
             val have = c.selections.mapNotNull { it.studentId }.toSet()
             val added = u.selections.filter { it.studentId !in have }
             val selections = c.selections + added
-            val shortlists = if (u.shortlist == null || c.shortlists.any { l -> l.sharedOn == u.shortlist.sharedOn && l.students.map { it.studentId }.toSet() == u.shortlist.students.map { it.studentId }.toSet() }) c.shortlists
+            val haveMasters = c.mastersSelections.mapNotNull { it.studentId }.toSet()
+            val addedMasters = u.mastersSelections.filter { it.studentId !in haveMasters }
+            val joined = added + addedMasters
+            val shortlists = if (u.shortlist == null || c.shortlists.any { same(it, u.shortlist) }) c.shortlists
             else (c.shortlists + u.shortlist).sortedBy { it.sharedOn }
             val kept = if (u.movesEvents) c.schedule.filterNot { e -> u.events.any { it.stage == e.stage && it.label == e.label } } else c.schedule
             val schedule = (kept + u.events.filterNot { e -> kept.any { it.stage == e.stage && it.label == e.label && it.date == e.date } }).sortedBy { it.date }
@@ -60,13 +71,14 @@ class PlacementMailUpdates(private val mails: PlacementMailRepository, private v
             val offered = selections.mapNotNull { it.ctcLpa }
             val low = profiles.mapNotNull { it.ugCtcMin } + offered
             val high = profiles.flatMap { listOfNotNull(it.ugCtcMax, it.ugCtcMin) } + offered
-            return c.copy(
-                drives = drives, selections = selections, shortlists = shortlists, schedule = schedule,
-                offerTypes = (c.offerTypes + u.drive?.offerType.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() } + added.filter { it.kind == "PPO" }.map { "PPO" }).distinct().sorted(),
+            val merged = c.copy(drives = drives, selections = selections, mastersSelections = c.mastersSelections + addedMasters)
+            return merged.copy(
+                shortlists = shortlists, schedule = schedule,
+                offerTypes = (c.offerTypes + u.drive?.offerType.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() } + joined.filter { it.kind == "PPO" }.map { "PPO" }).distinct().sorted(),
                 programmes = (c.programmes + u.drive?.openForLabels.orEmpty()).distinct().sorted(),
-                roles = (c.roles + u.drive?.profiles.orEmpty().mapNotNull { it.name } + added.mapNotNull { it.role }).distinct(),
+                roles = (c.roles + u.drive?.profiles.orEmpty().mapNotNull { it.name } + joined.mapNotNull { it.role }).distinct(),
                 locations = (c.locations + listOfNotNull(u.drive?.location)).distinct().sorted(),
-                minCpi = drives.mapNotNull { it.ugCpi }.minOrNull(),
+                minCpi = drives.mapNotNull { if (PlacementProgrammes.mastersOnly(merged)) it.pgCpi else it.ugCpi }.minOrNull(),
                 minCtcLpa = low.minOrNull() ?: c.minCtcLpa ?: profiles.mapNotNull { it.pgCtcMin }.minOrNull(),
                 maxCtcLpa = high.maxOrNull() ?: c.maxCtcLpa ?: profiles.flatMap { listOfNotNull(it.pgCtcMax, it.pgCtcMin) }.maxOrNull(),
                 selectedCount = selections.size, ppoCount = selections.count { it.kind == "PPO" },

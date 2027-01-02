@@ -37,7 +37,10 @@ data class DMPlacementCompany(
     /** False for PPO-only and off-portal companies that appear only in the results sheet. */
     val onPortal: Boolean = false,
     val drives: List<PlacementDrive> = emptyList(),
+    /** B.Tech students only; [selectedCount], [ppoCount] and every season average are about these. */
     val selections: List<PlacementSelection> = emptyList(),
+    /** Selected M.Tech and M.Sc students, apart so they never change the B.Tech numbers. */
+    val mastersSelections: List<PlacementSelection> = emptyList(),
     val ctcNotes: List<PlacementCtcNote> = emptyList(),
     /** Talk, tests and interviews with their dates, oldest first, from the placement cell's schedule mails. */
     val schedule: List<PlacementEvent> = emptyList(),
@@ -128,7 +131,7 @@ data class PlacementEvent(
     val note: String? = null
 )
 
-/** One shortlist: the B.Tech students called for [round]. */
+/** One shortlist: the students called for [round], B.Tech in [students] and master's in [masters]. */
 data class PlacementShortlist(
     /** What they were shortlisted for, e.g. "Online test", "Interview"; "Next round" when the mail didn't say. */
     val round: String,
@@ -137,9 +140,10 @@ data class PlacementShortlist(
     /** Names added to an earlier list for the same round. */
     val extended: Boolean = false,
     val waitlist: Boolean = false,
-    /** Master's students on the same list, counted but not named. */
+    /** Everyone else on the same list. Lists imported before [masters] existed have only this count. */
     val others: Int = 0,
-    val students: List<PlacementShortlistStudent> = emptyList()
+    val students: List<PlacementShortlistStudent> = emptyList(),
+    val masters: List<PlacementShortlistStudent> = emptyList()
 )
 
 data class PlacementShortlistStudent(

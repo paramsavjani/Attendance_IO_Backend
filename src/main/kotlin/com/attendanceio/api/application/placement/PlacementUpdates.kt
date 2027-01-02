@@ -18,7 +18,8 @@ sealed interface PlacementUpdate {
         override val key = list.run { "shortlist:$sharedOn:$round:${role ?: ""}:$extended:$waitlist:${students.size}" }
     }
 
-    data class Result(val day: String, val selected: Int) : PlacementUpdate {
+    /** [masters] isn't part of the key: a result already announced must not be announced again for it. */
+    data class Result(val day: String, val selected: Int, val masters: Int = 0) : PlacementUpdate {
         override val key = "result:$day:$selected"
     }
 
@@ -40,11 +41,12 @@ object PlacementUpdates {
         val since = today.minusDays(FRESH_DAYS - 1).toString()
         fun fresh(day: String?) = day != null && day.take(10) >= since
         val results = c.selections.filter { fresh(it.announcedOn) }.groupingBy { it.announcedOn!! }.eachCount()
+        fun masters(day: String) = c.mastersSelections.count { it.announcedOn == day }
         return buildList {
             c.drives.filter { fresh(it.registrationStart) }.forEach { add(PlacementUpdate.Drive(it)) }
             c.shortlists.filter { fresh(it.sharedOn) }.forEach { add(PlacementUpdate.Shortlist(it)) }
-            results.forEach { (day, n) -> add(PlacementUpdate.Result(day, n)) }
-            c.resultOn?.takeIf { fresh(it) && it !in results }?.let { add(PlacementUpdate.Result(it, 0)) }
+            results.forEach { (day, n) -> add(PlacementUpdate.Result(day, n, masters(day))) }
+            c.resultOn?.takeIf { fresh(it) && it !in results }?.let { add(PlacementUpdate.Result(it, 0, masters(it))) }
             c.schedule.filter { (it.endDate ?: it.date) >= today.toString() }.forEach { add(PlacementUpdate.Event(it)) }
         }.distinctBy { it.key }
     }

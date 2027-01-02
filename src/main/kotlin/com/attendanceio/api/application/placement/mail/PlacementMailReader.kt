@@ -1,5 +1,6 @@
 package com.attendanceio.api.application.placement.mail
 
+import com.attendanceio.api.application.placement.PlacementProgrammes
 import com.attendanceio.api.model.college.DMPlacementCompany
 import com.attendanceio.api.model.college.PlacementDrive
 import com.attendanceio.api.model.college.PlacementEvent
@@ -52,15 +53,17 @@ class PlacementMailReader(
         var list: PlacementShortlist? = null
         if (isList) {
             val btech = btech(people)
+            val masters = masters(people)
             val others = people.size - btech.size
-            checkNames(btech, notes)
+            checkNames(btech, masters, notes)
             if (people.isEmpty()) notes += if (unread.isEmpty()) "It says shortlist, but no roll numbers were found." else "Couldn't read the attached list: ${unread.joinToString()}."
-            else if (btech.isEmpty()) notes += "Only master's students are on this shortlist, so it isn't added."
+            else if (btech.isEmpty() && masters.isEmpty()) notes += NOT_THIS_SEASON
             else list = PlacementShortlist(
                 round = roundOf(topic, body, events), sharedOn = received.toString(),
                 extended = Regex("""(?i)\b(extended|additional)\b""").containsMatchIn(topic + " " + intro(body)),
                 waitlist = Regex("""(?i)wait\s?list""").containsMatchIn(topic + " " + intro(body)), others = others,
-                students = btech.map { PlacementShortlistStudent(it.roll, it.name, it.role) }
+                students = btech.map { PlacementShortlistStudent(it.roll, it.name, it.role) },
+                masters = masters.map { PlacementShortlistStudent(it.roll, it.name, it.role) }
             )
             if (list != null && list.round == "Next round") notes += "The mail doesn't say which round the shortlist is for."
         }
@@ -84,36 +87,42 @@ class PlacementMailReader(
     ): Read {
         val people = students(sheet, body)
         val btech = btech(people)
+        val masters = masters(people)
         val none = Regex("""(?i)\bno\s?(one|body| student| candidate)s?\b.{0,40}\bselected|no further selection""").containsMatchIn(body)
-        checkNames(btech, notes)
+        checkNames(btech, masters, notes)
         if (Regex("""(?i)interim""").containsMatchIn(topic)) notes += "These are interim results; more names may follow."
         if (people.isEmpty() && !none) {
             notes += if (unread.isEmpty()) "It says results, but no roll numbers were found." else "Couldn't read the attached list: ${unread.joinToString()}."
             return Read("RESULT", base, false, notes)
         }
+        if (people.isNotEmpty() && btech.isEmpty() && masters.isEmpty()) return Read("RESULT", base, false, notes + NOT_THIS_SEASON)
         val ppo = Regex("""(?i)\bPPO\b|pre.?placement offer""").containsMatchIn("$topic ${intro(body)}")
         val profiles = company?.drives.orEmpty().flatMap { it.profiles }
-        val have = company?.selections.orEmpty().mapNotNull { it.studentId }.toSet()
+        val have = (company?.selections.orEmpty() + company?.mastersSelections.orEmpty()).mapNotNull { it.studentId }.toSet()
         val offer = company?.drives?.maxByOrNull { it.registrationStart ?: "" }?.offerType
-        val selections = btech.filter { it.roll !in have }.map { r ->
+        fun selected(rows: List<Row>, pg: Boolean) = rows.filter { it.roll !in have }.map { r ->
             // The package and stipend only when they can't be another role's
             val mine = profiles.filter { p -> r.role != null && p.name != null && key(p.name) == key(r.role) }.ifEmpty { profiles }
-            val ctc = mine.map { it.ugPackage }.distinct().singleOrNull()
+            val ctc = mine.map { if (pg) it.pgPackage else it.ugPackage }.distinct().singleOrNull()
             PlacementSelection(
                 studentId = r.roll, name = r.name, kind = if (ppo) "PPO" else "Campus", role = r.role ?: profiles.mapNotNull { it.name }.distinct().singleOrNull(),
-                ctc = ctc, ctcLpa = mine.map { it.ugCtcMin }.distinct().singleOrNull(), stipend = mine.map { it.stipend }.distinct().singleOrNull(),
-                offerType = if (ppo) "PPO" else offer, announcedOn = received.toString(), programme = "B.Tech (2023 batch)", notes = "From the placement cell's result mail"
+                ctc = ctc, ctcLpa = mine.map { if (pg) it.pgCtcMin else it.ugCtcMin }.distinct().singleOrNull(), stipend = mine.map { it.stipend }.distinct().singleOrNull(),
+                offerType = if (ppo) "PPO" else offer, announcedOn = received.toString(), programme = if (pg) PlacementProgrammes.mastersWithBatch(r.roll) else "B.Tech (2023 batch)",
+                notes = "From the placement cell's result mail"
             )
         }
-        if (btech.isNotEmpty() && selections.isEmpty()) notes += ALL_KNOWN
-        if (selections.isNotEmpty() && selections.any { it.ctc == null }) notes += "The package isn't clear for everyone, so it is left empty."
+        val selections = selected(btech, pg = false)
+        val mastersSelections = selected(masters, pg = true)
+        val fresh = selections + mastersSelections
+        if (people.isNotEmpty() && fresh.isEmpty()) notes += ALL_KNOWN
+        if (fresh.any { it.ctc == null }) notes += "The package isn't clear for everyone, so it is left empty."
         val note = when {
             btech.isNotEmpty() -> null
             none -> "The placement cell announced that no one was selected."
             else -> "Result announced; only master's students were selected, no B.Tech student."
         }
-        val ready = company != null && (selections.isNotEmpty() || btech.isEmpty())
-        return Read("RESULT", base.copy(resultOn = received.toString(), resultNote = note, selections = selections), ready, notes)
+        val ready = company != null && (fresh.isNotEmpty() || people.isEmpty())
+        return Read("RESULT", base.copy(resultOn = received.toString(), resultNote = note, selections = selections, mastersSelections = mastersSelections), ready, notes)
     }
 
     private fun drive(title: String, body: String, unread: List<String>): Read {
@@ -125,7 +134,6 @@ class PlacementMailReader(
         val company = companies.firstOrNull { sameCompany(title, it) }
         val name = company?.name ?: displayName(title)
         val base = PlacementMailUpdate(companyId = company?.id ?: slug(name), companyName = name)
-        if (openFor.isNotEmpty() && openFor.none { it.startsWith("BTech") }) return Read("DRIVE", base, false, listOf("Open only for master's students."), ignore = true)
 
         val start = field("Registration Starts on", "Registration Ends")?.let(::stamp)
         val end = field("Registration Ends on", "Offer Type")?.let(::stamp)
@@ -133,7 +141,7 @@ class PlacementMailReader(
         if (start == null) notes += "The registration start wasn't found."
         if (openFor.isEmpty()) notes += "Who can apply wasn't found."
         if (profiles.isEmpty()) notes += "No roles were found."
-        if (profiles.isNotEmpty() && profiles.all { it.ugPackage == null }) notes += "The mail gives no package (CTC)."
+        if (profiles.isNotEmpty() && profiles.all { it.ugPackage == null && it.pgPackage == null }) notes += "The mail gives no package (CTC)."
         if (profiles.any { Regex("""(?i)CTC|LPA|gross|base pay""").containsMatchIn(it.description ?: "") }) notes += "The description also talks about pay; check the package is right."
         if (Regex("""(?i)google form""").containsMatchIn(one)) notes += "The mail also asks students to fill a Google form."
         if (unread.isNotEmpty()) notes += "Job description files are added by the nightly check: ${unread.joinToString()}."
@@ -245,9 +253,12 @@ class PlacementMailReader(
         return out
     }
 
-    private fun btech(people: List<Row>) = people.filter { BTECH_2023.matches(it.roll) }
+    private fun btech(people: List<Row>) = people.filter { PlacementProgrammes.isBtech(it.roll) }
 
-    private fun checkNames(people: List<Row>, notes: MutableList<String>) {
+    private fun masters(people: List<Row>) = people.filter { PlacementProgrammes.isMasters(it.roll) }
+
+    private fun checkNames(btech: List<Row>, masters: List<Row>, notes: MutableList<String>) {
+        val people = btech + masters
         val known = namesOf(people.map { it.roll })
         for (p in people) {
             val registered = known[p.roll] ?: continue
@@ -255,13 +266,13 @@ class PlacementMailReader(
                 notes += "Check ${p.roll}: the mail says \"${p.name}\", the app has \"$registered\"."
         }
         if (people.any { it.name.isBlank() }) notes += "A name is missing next to a roll number."
-        val unknown = people.count { it.roll !in known }
-        if (unknown > 0) notes += "$unknown of ${people.size} students aren't on the app, so their names couldn't be checked."
+        val unknown = btech.count { it.roll !in known }
+        if (unknown > 0) notes += "$unknown of ${btech.size} students aren't on the app, so their names couldn't be checked."
     }
 
     companion object {
         const val ALL_KNOWN = "Everyone on this list is already in the app."
-        private val BTECH_2023 = Regex("""2023(01|03|04|05|06)\d{3}""")
+        private const val NOT_THIS_SEASON = "Nobody on this list is a final-year B.Tech or master's student, so it isn't added."
         /** Nine digits starting with an admission year; a serial number may be stuck in front of it. */
         private val ROLL = Regex("""20[12]\d{6}(?!\d)""")
         private val LATER = Regex("""(?i)shared later|to be (shared|decided|announced)|will be|TB[AD]|convenient""")

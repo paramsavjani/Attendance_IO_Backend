@@ -12,6 +12,8 @@ class StudentSubjectRepositoryAppAction(
         return studentSubjectRepository.findByStudentId(studentId)
     }
     
+    fun hasPastSubjects(studentId: Long): Boolean = studentSubjectRepository.hasPastSubjects(studentId)
+
     fun findBySubjectId(subjectId: Long): List<DMStudentSubject> {
         return studentSubjectRepository.findBySubjectId(subjectId)
     }

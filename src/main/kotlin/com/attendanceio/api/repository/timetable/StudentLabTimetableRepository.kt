@@ -29,4 +29,7 @@ interface StudentLabTimetableRepository : JpaRepository<DMStudentLabTimetable, L
      * Delete all lab timetable entries for a student in a specific semester
      */
     fun deleteByStudentIdAndSemesterId(studentId: Long, semesterId: Long)
+
+    /** Delete a student's entries for subjects they dropped */
+    fun deleteByStudentIdAndSubjectIdIn(studentId: Long, subjectIds: Collection<Long>)
 }

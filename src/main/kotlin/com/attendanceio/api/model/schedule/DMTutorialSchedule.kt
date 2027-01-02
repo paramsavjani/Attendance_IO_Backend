@@ -35,4 +35,7 @@ class DMTutorialSchedule {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "slot_id", nullable = false)
     var slot: DMTimeSlot? = null
+
+    @Column(name = "location", length = 100)
+    var location: String? = null
 }

@@ -73,4 +73,8 @@ class DMStudent : BaseEntity() {
     /** The student's quote from the 2027 batch yearbook, imported from the yearbook sheet. */
     @Column(name = "quote", columnDefinition = "TEXT")
     var quote: String? = null
+
+    /** The semester this student said they have no subjects in (an internship, say), so the app stops asking for them. */
+    @Column(name = "no_subjects_semester_id")
+    var noSubjectsSemesterId: Long? = null
 }

@@ -29,4 +29,7 @@ interface StudentTutorialTimetableRepository : JpaRepository<DMStudentTutorialTi
      * Delete all tutorial timetable entries for a student in a specific semester
      */
     fun deleteByStudentIdAndSemesterId(studentId: Long, semesterId: Long)
+
+    /** Delete a student's entries for subjects they dropped */
+    fun deleteByStudentIdAndSubjectIdIn(studentId: Long, subjectIds: Collection<Long>)
 }

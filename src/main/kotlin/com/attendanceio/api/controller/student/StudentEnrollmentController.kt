@@ -20,6 +20,7 @@ import com.attendanceio.api.model.student.SaveBaselineAttendanceRequest
 import com.attendanceio.api.model.student.BaselineAttendanceResponse
 import com.attendanceio.api.repository.student.StudentRepositoryAppAction
 import com.attendanceio.api.util.DemoUserUtil
+import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.core.user.OAuth2User
@@ -44,6 +45,8 @@ class StudentEnrollmentController(
     private val saveBaselineAttendanceAppAction: SaveBaselineAttendanceAppAction,
     private val getBaselineAttendanceAppAction: GetBaselineAttendanceAppAction
 ) {
+    private val log = LoggerFactory.getLogger(StudentEnrollmentController::class.java)
+
     private fun resolveStudent(oauth2User: OAuth2User): DMStudent? {
         val email = oauth2User.getAttribute<String>("email") ?: return null
         return studentRepositoryAppAction.findByEmail(email)
@@ -130,6 +133,7 @@ class StudentEnrollmentController(
         } catch (e: IllegalArgumentException) {
             ResponseEntity.status(400).body(failedEnrollmentResponse(e.message ?: "Invalid request"))
         } catch (e: Exception) {
+            log.error("Saving subjects failed for student {}", student.id, e)
             ResponseEntity.status(500).body(failedEnrollmentResponse("Internal server error"))
         }
     }

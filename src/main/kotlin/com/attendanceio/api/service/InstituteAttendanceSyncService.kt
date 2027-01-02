@@ -8,6 +8,7 @@ import com.attendanceio.api.repository.subject.SubjectRepositoryAppAction
 import tools.jackson.databind.ObjectMapper
 import jakarta.persistence.EntityManager
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.core.io.ClassPathResource
@@ -24,7 +25,8 @@ class InstituteAttendanceSyncService(
     private val mapper: ObjectMapper,
     private val entityManager: EntityManager,
     private val transactionTemplate: TransactionTemplate,
-    private val cacheManager: org.springframework.cache.CacheManager
+    private val cacheManager: org.springframework.cache.CacheManager,
+    @Value("\${app.classes.start-date:}") private val classesStartDate: String
 ) {
     private val log = LoggerFactory.getLogger(InstituteAttendanceSyncService::class.java)
 
@@ -59,6 +61,13 @@ class InstituteAttendanceSyncService(
         val dbCutoffDate = instituteAttendanceRepositoryAppAction.getLatestOfficialCutoffDate()
         if (dbCutoffDate != null && !jsonCutoffDate.isAfter(dbCutoffDate)) {
             log.info("Institute attendance data is up to date (DB cutoff: {}, JSON cutoff: {})", dbCutoffDate, jsonCutoffDate)
+            return
+        }
+
+        // Records are filed under the current semester's subjects, so last semester's sheet must never be read into it
+        val classesStart = runCatching { LocalDate.parse(classesStartDate) }.getOrNull()
+        if (classesStart != null && jsonCutoffDate.isBefore(classesStart)) {
+            log.info("Institute attendance file (cutoff {}) is from before this semester started ({}), skipping sync", jsonCutoffDate, classesStart)
             return
         }
 
@@ -153,8 +162,10 @@ class InstituteAttendanceSyncService(
         var attendanceCreated = 0
         var skipped = 0
 
-        // Delete existing official records for a clean re-insert
-        entityManager.createNativeQuery("DELETE FROM institute_attendance WHERE is_official = true").executeUpdate()
+        // Delete this semester's official records for a clean re-insert; finished semesters keep theirs
+        entityManager.createNativeQuery(
+            "DELETE FROM institute_attendance WHERE is_official = true AND subject_id IN (SELECT id FROM subjects WHERE semester_id = :semesterId)"
+        ).setParameter("semesterId", activeSemester.id!!).executeUpdate()
         officialSet.clear()
 
         // Batch-insert students that don't exist yet

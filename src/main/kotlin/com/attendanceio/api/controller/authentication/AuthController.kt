@@ -4,7 +4,9 @@ import com.attendanceio.api.application.student.actions.GetEnrolledSubjectsAppAc
 import com.attendanceio.api.application.student.actions.UpdateFcmTokenAppAction
 import com.attendanceio.api.application.student.actions.UpdateNotificationPreferencesAppAction
 import com.attendanceio.api.model.student.DMStudent
+import com.attendanceio.api.repository.semester.SemesterRepositoryAppAction
 import com.attendanceio.api.repository.student.StudentRepositoryAppAction
+import com.attendanceio.api.repository.student.StudentSubjectRepositoryAppAction
 import com.attendanceio.api.util.DemoUserUtil
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -25,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api/user")
 class AuthController(
     private val studentRepositoryAppAction: StudentRepositoryAppAction,
+    private val studentSubjectRepositoryAppAction: StudentSubjectRepositoryAppAction,
+    private val semesterRepositoryAppAction: SemesterRepositoryAppAction,
     private val getEnrolledSubjectsAppAction: GetEnrolledSubjectsAppAction,
     private val updateFcmTokenAppAction: UpdateFcmTokenAppAction,
     private val updateNotificationPreferencesAppAction: UpdateNotificationPreferencesAppAction
@@ -164,7 +168,12 @@ class AuthController(
         "afterLectureReminderEnabled" to afterLectureReminderEnabled,
         "pollNotificationsEnabled" to pollNotificationsEnabled,
         "placementNotificationsEnabled" to placementNotificationsEnabled,
-        "isDemo" to isDemo
+        "isDemo" to isDemo,
+        // Lets the subject picker greet someone back for a new semester instead of as a new user
+        "returning" to (id?.let { studentSubjectRepositoryAppAction.hasPastSubjects(it) } ?: false),
+        // They said they have no subjects this semester, so the picker isn't shown
+        "noSubjects" to (noSubjectsSemesterId != null &&
+            noSubjectsSemesterId == semesterRepositoryAppAction.findByIsActive(true).firstOrNull()?.id)
     )
 
     private fun DMStudent.reminderHours(): List<Int> = buildList {

@@ -1,5 +1,6 @@
 package com.attendanceio.api.controller.semester
 
+import com.attendanceio.api.model.semester.SemesterType
 import com.attendanceio.api.repository.semester.SemesterRepositoryAppAction
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -20,7 +21,8 @@ class SemesterController(
             ResponseEntity.ok(
                 mapOf(
                     "year" to currentSemester.year,
-                    "type" to currentSemester.type.name
+                    "type" to currentSemester.type.name,
+                    "label" to SemesterType.displayName(currentSemester.type.name, currentSemester.year)
                 )
             )
         } else {

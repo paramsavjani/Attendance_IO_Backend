@@ -23,5 +23,9 @@ interface StudentSubjectRepository : JpaRepository<DMStudentSubject, Long> {
     
     @Query("SELECT ss FROM DMStudentSubject ss WHERE ss.subject.semester.id = :semesterId")
     fun findBySubjectSemesterId(@Param("semesterId") semesterId: Long): List<DMStudentSubject>
+
+    /** True when the student had subjects in a semester that is over. */
+    @Query("SELECT COUNT(ss) > 0 FROM DMStudentSubject ss WHERE ss.student.id = :studentId AND ss.subject.semester.isActive = false")
+    fun hasPastSubjects(@Param("studentId") studentId: Long): Boolean
 }
 

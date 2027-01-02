@@ -1,5 +1,6 @@
 package com.attendanceio.api.application.student.actions
 
+import com.attendanceio.api.application.timetable.actions.SyncLabsWithSubjectsAppAction
 import com.attendanceio.api.application.timetable.actions.SyncTimetableWithSubjectsAppAction
 import com.attendanceio.api.model.student.DMStudent
 import com.attendanceio.api.model.student.DMStudentSubject
@@ -7,6 +8,7 @@ import com.attendanceio.api.model.student.SaveEnrolledSubjectsRequest
 import com.attendanceio.api.model.student.SaveEnrolledSubjectsResult
 import com.attendanceio.api.repository.attendance.AttendanceRepositoryAppAction
 import com.attendanceio.api.repository.semester.SemesterRepositoryAppAction
+import com.attendanceio.api.repository.student.StudentRepositoryAppAction
 import com.attendanceio.api.repository.student.StudentSubjectRepositoryAppAction
 import com.attendanceio.api.repository.subject.SubjectRepositoryAppAction
 import org.springframework.stereotype.Component
@@ -14,10 +16,12 @@ import org.springframework.transaction.annotation.Transactional
 
 @Component
 class SaveEnrolledSubjectsAppAction(
+    private val studentRepositoryAppAction: StudentRepositoryAppAction,
     private val subjectRepositoryAppAction: SubjectRepositoryAppAction,
     private val studentSubjectRepositoryAppAction: StudentSubjectRepositoryAppAction,
     private val semesterRepositoryAppAction: SemesterRepositoryAppAction,
     private val syncTimetableWithSubjectsAppAction: SyncTimetableWithSubjectsAppAction,
+    private val syncLabsWithSubjectsAppAction: SyncLabsWithSubjectsAppAction,
     private val attendanceRepositoryAppAction: AttendanceRepositoryAppAction
 ) {
     private val MAX_SUBJECTS = 7
@@ -66,6 +70,7 @@ class SaveEnrolledSubjectsAppAction(
             allSubjects = allSubjects,
             conflictResolutions = request.conflictResolutions ?: emptyMap()
         )
+        syncLabsWithSubjectsAppAction.execute(student, currentSemester, newSubjectIds - previousSubjectIds, removedSubjectIds)
 
         studentSubjectRepositoryAppAction.deleteAllByStudentIdAndSemesterId(studentId, currentSemesterId)
 
@@ -80,6 +85,12 @@ class SaveEnrolledSubjectsAppAction(
         }
         if (newEnrollments.isNotEmpty()) {
             studentSubjectRepositoryAppAction.saveAll(newEnrollments)
+        }
+
+        val noSubjectsSemesterId = if (newSubjectIds.isEmpty()) currentSemesterId else null
+        if (student.noSubjectsSemesterId != noSubjectsSemesterId) {
+            student.noSubjectsSemesterId = noSubjectsSemesterId
+            studentRepositoryAppAction.update(student)
         }
 
         return SaveEnrolledSubjectsResult(subjectIds = request.subjectIds, syncResult = syncResult)
